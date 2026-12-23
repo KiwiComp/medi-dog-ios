@@ -59,8 +59,8 @@ A dash (-) means that nothing is needed in that column.
 
 | Substep | Logic | UI | Tests |
 | --- | --- | --- | --- |
-| 1.1 Project setup | Xcode project, Git repository, `AppCore` package, String Catalog | - | - |
-| 1.2 Dog profiles | `Dog` model, entity, repository and first schema; create, update, archive and restore; remember the selected dog | Dog list, switching dog, profile view, add and edit form, archived dogs | Dog is saved, updated, archived and restored; archiving the selected dog selects another; a write reaches an active observation; a failed write changes nothing |
+| 1.1 Project setup (done) | Xcode project, Git repository, `AppCore` package with the `Database` actor, String Catalog, shared scheme that runs all tests | - | A write reaches an active observation; a failed write changes nothing |
+| 1.2 Dog profiles | `Dog` model, entity, repository and first schema; create, update, archive and restore; remember the selected dog | Dog list, switching dog, profile view, add and edit form, archived dogs | Dog is saved, updated, archived and restored; archiving the selected dog selects another |
 | 1.3 Manage expenses | `Expense` model, categories and repository; create, update and delete; validate the amount | Expense list, add and edit form, swipe to delete | Create, update and delete; invalid amounts are rejected |
 | 1.4 Totals | Sum per dog, month and category with `Decimal` | Summary with a month picker | Totals, several dogs, month boundaries, decimal amounts, empty months |
 

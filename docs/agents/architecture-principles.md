@@ -74,6 +74,7 @@ The table is the complete rule: anything not listed is forbidden.
 - Implementations are named after their source: `SwiftDataItemRepository`, `OfflineFirstItemRepository`.
 - All access to SwiftData goes through one `Database` actor. It holds the only `ModelContext`. Its closures return `Sendable` values, so the compiler stops an entity from leaving it.
 - Every write saves explicitly. If anything fails, all changes in the write are rolled back.
+- Before deleting an entity that has a `.cascade` relationship, load its children in the same write. Otherwise SwiftData can crash in `rollback()` if the write fails before it is saved.
 - After each write, `Database` runs every active observation again. A repository never sends updates itself.
 - With SwiftData, stored data is read only from SwiftData. An offline-first repository has an `async throws` refresh function that fetches from the network and writes to `Database`. If it fails, the stored data stays on screen.
 - Errors from frameworks are logged with `Logger`, without personal data, and converted to `DataError`.
