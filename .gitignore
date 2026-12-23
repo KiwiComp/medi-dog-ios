@@ -1,0 +1,41 @@
+# macOS
+.DS_Store
+
+# Xcode: personal state and build output
+xcuserdata/
+DerivedData/
+build/
+*.xcresult
+*.xcarchive
+*.ipa
+*.dSYM/
+*.dSYM.zip
+
+# Instruments and memory graph captures
+*.trace
+*.memgraph
+
+# Swift Package Manager (Package.resolved belongs in Git)
+.build/
+
+# Local configuration and secrets
+.env
+.env.*
+Secrets.xcconfig
+
+# Claude Code: personal overrides (CLAUDE.md and .claude/settings.json are shared)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Signing
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+
+# Other editors and temporary files
+.vscode/
+*.log
+*.orig
+*.swp
