@@ -11,6 +11,14 @@ argument-hint: [short description of the feature]
 The developer chooses what to build next. Start from `docs/plan.md`, but find
 out what the developer wants now and do not assume that the plan's order still applies.
 
+## Language
+
+- All communication with the developer is in Swedish: questions and their options, progress updates,
+  the plan with its headings, and the final report.
+- Everything in the code is in English, as described under "Language" in
+  `docs/agents/working-conventions.md`. The app's user-facing strings are written in every language
+  the app supports.
+
 ## 1. Ask
 
 - If the developer described the feature when running /new-feature ($ARGUMENTS), start from that.

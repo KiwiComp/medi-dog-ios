@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		1058E49130DC100000BC7F58 /* AppDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 1058E49030DC100000BC7F58 /* AppDomain */; };
+		1058E49330DC100000BC7F58 /* AppData in Frameworks */ = {isa = PBXBuildFile; productRef = 1058E49230DC100000BC7F58 /* AppData */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		1058E45230DBF4AF00BC7F58 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -29,6 +34,7 @@
 		1058E45B30DBF4AF00BC7F58 /* MediDogUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MediDogUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1058E47530DBFF2500BC7F58 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		1058E47930DBFF7400BC7F58 /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
+		1058E48E30DC100000BC7F58 /* AppCore */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = AppCore; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -77,6 +83,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1058E49130DC100000BC7F58 /* AppDomain in Frameworks */,
+				1058E49330DC100000BC7F58 /* AppData in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -104,6 +112,7 @@
 				1058E47930DBFF7400BC7F58 /* CLAUDE.md */,
 				1058E47530DBFF2500BC7F58 /* AGENTS.md */,
 				1058E46F30DBF4C100BC7F58 /* docs */,
+				1058E48E30DC100000BC7F58 /* AppCore */,
 				1058E44230DBF4AD00BC7F58 /* MediDog */,
 				1058E45430DBF4AF00BC7F58 /* MediDogTests */,
 				1058E45E30DBF4AF00BC7F58 /* MediDogUITests */,
@@ -141,6 +150,8 @@
 			);
 			name = MediDog;
 			packageProductDependencies = (
+				1058E49030DC100000BC7F58 /* AppDomain */,
+				1058E49230DC100000BC7F58 /* AppData */,
 			);
 			productName = MediDog;
 			productReference = 1058E44030DBF4AD00BC7F58 /* MediDog.app */;
@@ -225,6 +236,9 @@
 			);
 			mainGroup = 1058E43730DBF4AD00BC7F58;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				1058E48F30DC100000BC7F58 /* XCLocalSwiftPackageReference "AppCore" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1058E44130DBF4AD00BC7F58 /* Products */;
 			projectDirPath = "";
@@ -604,6 +618,24 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		1058E48F30DC100000BC7F58 /* XCLocalSwiftPackageReference "AppCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = AppCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1058E49030DC100000BC7F58 /* AppDomain */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AppDomain;
+		};
+		1058E49230DC100000BC7F58 /* AppData */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AppData;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 1058E43830DBF4AD00BC7F58 /* Project object */;
 }
