@@ -16,10 +16,11 @@ The documents in `docs/agents/` and the skills refer to these facts. Update them
 
 - **Scheme:** `MediDog`. It runs all test targets.
 - **Minimum version:** iOS 17.
-- **Devices:** iPhone and iPad.
+- **Devices:** iPhone and iPad. `AppCore` also lists macOS 14, only so that its tests can run on a Mac without a simulator. Code in the package must therefore compile for macOS too: put iOS-only APIs inside `#if os(iOS)`.
 - **Languages:** English (the String Catalog's source language) and Swedish.
 - **iCloud sync:** planned, in step 7 of `docs/plan.md`. It is not on yet.
 - **Released schema versions:** none.
+- **CI:** GitHub Actions, in `.github/workflows/ci.yml`, on every pull request that changes more than Markdown files. It checks format, lint, layer imports and translations, tests `AppCore` and builds the app and all tests, with warnings as errors. It never starts a simulator, so `MediDogTests` and the UI tests run only locally, with `/verify`.
 
 ## Skills
 

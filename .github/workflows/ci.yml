@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+    paths-ignore:
+      - "**.md"
+
+permissions:
+  contents: read
+
+# A new push to a pull request stops the run it replaces.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Layers and translations
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check layer imports and translations
+        run: scripts/check-project.sh
+
+  # No simulator is started, to save macOS minutes. The app's unit tests and the UI tests are only
+  # compiled here, and are run locally with the verify skill.
+  build-and-test:
+    name: Lint, test and build
+    runs-on: macos-26
+    timeout-minutes: 15
+    env:
+      # The version is fixed so that the compiler and swift-format give the same result as locally.
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check format and lint
+        run: xcrun swift-format lint --strict --recursive .
+
+      - name: Test AppCore
+        run: swift test --package-path AppCore -Xswiftc -warnings-as-errors
+
+      - name: Build the app and all tests
+        run: >-
+          xcodebuild build-for-testing
+          -scheme MediDog
+          -destination 'generic/platform=iOS Simulator'
+          -quiet
+          ARCHS=arm64
+          CODE_SIGNING_ALLOWED=NO
+          SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
