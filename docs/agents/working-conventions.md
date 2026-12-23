@@ -2,7 +2,9 @@ Follow these working conventions in every task. "The project docs" means the pro
 
 ## Language
 
-- All code, identifiers, comments, doc comments, commit messages, branch names and pull request titles and bodies are in English.
+- Communicate with the developer in Swedish: questions and their options, plans, progress updates, summaries and reports.
+- Everything in the project is in English: code, identifiers, comments, doc comments, documentation, commit messages, branch names, and pull request titles and bodies.
+- The only exception is the app's user-facing strings, which are written in every language the app supports.
 
 ## Before writing code
 
