@@ -10,9 +10,10 @@ let swiftSettings: [SwiftSetting] = [
     .enableUpcomingFeature("MemberImportVisibility"),
 ]
 
+// macOS is listed so that the tests can run on a Mac without a simulator, as in CI.
 let package = Package(
     name: "AppCore",
-    platforms: [.iOS(.v17)],
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "AppDomain", targets: ["AppDomain"]),
         .library(name: "AppData", targets: ["AppData"]),

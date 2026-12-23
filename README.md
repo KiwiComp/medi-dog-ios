@@ -23,6 +23,30 @@ xcodebuild test -scheme MediDog -destination 'platform=iOS Simulator,name=iPhone
 
 `xcrun simctl list devices available` lists the installed simulators.
 
+The tests in the `AppCore` package also run directly on a Mac with macOS 14 or later, without a simulator:
+
+```bash
+swift test --package-path AppCore
+```
+
+## Checks
+
+GitHub Actions checks every pull request that changes more than Markdown files. It builds the app and all tests with warnings as errors, and runs the `AppCore` tests. The app's unit tests and the UI tests need a simulator and are only run locally.
+
+It also runs two quick checks that you can run yourself:
+
+```bash
+xcrun swift-format lint --strict --recursive .
+```
+
+checks format and lint with the rules in `.swift-format`, and
+
+```bash
+scripts/check-project.sh
+```
+
+checks that the layers only import what they may, and that every text is translated.
+
 ## Project structure
 
 ```text
@@ -34,6 +58,7 @@ AppCore/                   local Swift package
 MediDogTests/              unit tests for the app
 MediDogUITests/            UI tests
 docs/                      plan, architecture and working conventions
+scripts/                   checks used locally and by CI
 ```
 
 ## Documentation
