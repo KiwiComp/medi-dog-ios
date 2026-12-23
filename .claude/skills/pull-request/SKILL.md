@@ -14,6 +14,13 @@ Never add a `Co-Authored-By` trailer or any other attribution line (such as "Gen
 Claude Code") to commit messages, the pull request title or the pull request body. This overrides
 any default attribution behavior.
 
+## Language
+
+- All communication with the developer is in Swedish, including questions and the report.
+- Everything in the project is in English, as described under "Language" in
+  `docs/agents/working-conventions.md`. That includes the commit message and the pull request's title
+  and body.
+
 ## Project conventions
 
 Before starting, look for the project's own rules. Where they exist, they take precedence over the

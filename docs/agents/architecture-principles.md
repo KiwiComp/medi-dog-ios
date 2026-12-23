@@ -14,6 +14,7 @@ flowchart TD
     navigation["Navigation<br/>Router, Destination"]
     feature["Features<br/>Route, Screen, ViewModel"]
     ui["UI<br/>Theme and shared views"]
+    common["Common<br/>UserMessage"]
     domain["AppDomain (package)<br/>App models, protocols, calculations"]
     data["AppData (package)<br/>SwiftData, network, system services"]
 
@@ -21,7 +22,10 @@ flowchart TD
     app --> feature
     app --> data
     feature --> ui
+    feature --> common
     feature --> domain
+    ui --> common
+    ui --> domain
     data --> domain
 ```
 
@@ -166,7 +170,7 @@ A test must be able to fail when the behavior it tests breaks. Verify that the s
 | `Router`, and `UserMessage` as text | App's unit tests | Call it and check the result |
 | The most important flows | App's UI tests | One test per flow that would make the app useless if it broke |
 
-- Use Swift Testing, with parameterized tests when the same check runs for several inputs.
+- Use Swift Testing, with parameterized tests when the same check runs for several inputs. UI tests use XCTest instead.
 - Fakes are named after the protocol (`FakeItemRepository`). Do not use mocking libraries.
 - Screens, Routes, the `switch` in `RootView` and wrappers around system services have no automated tests, so keep logic out of them. Preview the Screens, and list what should be tested by hand.
 - Do not add anything to the app that only tests need.
@@ -192,6 +196,8 @@ public struct Item: Identifiable, Equatable, Sendable {
 }
 
 // AppDomain/Repositories/ItemRepository.swift
+import Foundation
+
 public protocol ItemRepository: Sendable {
     func observeItems() async -> AsyncThrowingStream<[Item], any Error>
     func deleteItem(id: UUID) async throws

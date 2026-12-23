@@ -10,6 +10,12 @@ disable-model-invocation: true
 Review the changes on the current branch and report the important problems. Do not edit, commit or
 push anything, and do not run `xcodebuild`: the build and the tests belong to the verify skill.
 
+## Language
+
+- All communication with the developer is in Swedish, including the report and the suggested fixes.
+- Everything in the project is in English, as described under "Language" in
+  `docs/agents/working-conventions.md`. Code in a suggested fix follows that too.
+
 ## 1. Read
 
 - Find the changed files with `git diff --name-only <default-branch>...HEAD` and
@@ -62,8 +68,8 @@ Make one pass, and report the most serious problem first. For each problem, give
 - the rule it breaks, or the scenario in which it fails,
 - a short suggested fix.
 
-If there are no problems to report, answer "No important problems found". Do not add praise, and do
-not add smaller findings to fill the report.
+If there are no important problems to report, say so in one sentence. Do not add praise, and do not
+add smaller findings to fill the report.
 
 Do not fix anything until the developer chooses what to fix.
 

@@ -12,8 +12,12 @@ These documents hold the rules, and this file does not repeat them. Read the one
 
 ## Project facts
 
-`docs/agents/architecture-principles.md` refers to these facts. Update them when they change.
+The documents in `docs/agents/` and the skills refer to these facts. Update them when they change.
 
+- **Scheme:** `MediDog`. It runs all test targets.
+- **Minimum version:** iOS 17.
+- **Devices:** iPhone and iPad.
+- **Languages:** English (the String Catalog's source language) and Swedish.
 - **iCloud sync:** planned, in step 7 of `docs/plan.md`. It is not on yet.
 - **Released schema versions:** none.
 

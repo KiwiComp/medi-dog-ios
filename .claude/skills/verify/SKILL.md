@@ -12,6 +12,13 @@ Never weaken, disable or skip a test to make a check pass.
 If the project docs (such as AGENTS.md, CLAUDE.md or docs/) name other commands or extra checks,
 follow them.
 
+## Language
+
+- All communication with the developer is in Swedish, including progress updates and the report. Quote
+  output from the tools as it is.
+- Everything in the project is in English, as described under "Language" in
+  `docs/agents/working-conventions.md`.
+
 ## Before starting
 
 - Run `xcodebuild -version`. If it fails, `xcodebuild` checks cannot be run here. Run the other

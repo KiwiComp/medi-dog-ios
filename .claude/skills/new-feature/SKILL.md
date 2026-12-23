@@ -15,7 +15,7 @@ out what the developer wants now and do not assume that the plan's order still a
 
 - All communication with the developer is in Swedish: questions and their options, progress updates,
   the plan with its headings, and the final report.
-- Everything in the code is in English, as described under "Language" in
+- Everything in the project is in English, as described under "Language" in
   `docs/agents/working-conventions.md`. The app's user-facing strings are written in every language
   the app supports.
 
