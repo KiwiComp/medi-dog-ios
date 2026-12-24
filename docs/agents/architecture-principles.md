@@ -122,7 +122,8 @@ Each screen has two views in two files.
 - Closures describe what the user did, not where to go: `onOpenItem`, `onSaved`, `onClose`.
 - Preview the Screen in every state, in light and dark mode and with a large text size.
 - Views stay in the feature that uses them. Only those shared by several features go in `UI`.
-- Use system components and text styles, so that Dynamic Type, dark mode and VoiceOver work. Give icon-only buttons an accessibility label.
+- Use the app's own components and theme first. They are described under Design in `docs/plan.md`. If the design has a suitable component that is not built yet, build it instead of using a system component. Use a system component only when the design has no suitable one, and give it the theme's colors and text styles.
+- Dynamic Type, dark mode and VoiceOver must work in every component, including the app's own. Give icon-only buttons an accessibility label.
 
 ### Dependencies
 
@@ -422,7 +423,9 @@ struct ItemListScreen: View {
         case .loading:
             ProgressView()
         case .content(let items) where items.isEmpty:
-            ContentUnavailableView("item_list.empty", systemImage: "tray")
+            ContentUnavailableView {
+                Text("item_list.empty")
+            }
         case .content(let items):
             List(items) { item in
                 Button(item.name) { onOpenItem(item.id) }
@@ -432,7 +435,7 @@ struct ItemListScreen: View {
             }
         case .failed:
             ContentUnavailableView {
-                Label("item_list.load_failed", systemImage: "exclamationmark.triangle")
+                Text("item_list.load_failed")
             } actions: {
                 Button("common.retry", action: onRetry)
             }
