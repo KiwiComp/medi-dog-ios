@@ -2,12 +2,12 @@
 
 MediDog is a local-first SwiftUI app that helps dog owners keep track of expenses, medications and vet care.
 
-The app is in early development. So far it only has a start screen. The roadmap is in [docs/plan.md](docs/plan.md).
+The app is in early development. So far you can add your dogs, edit their profiles, switch between them, and archive and restore them. The roadmap is in [docs/plan.md](docs/plan.md).
 
 ## Requirements
 
 - Xcode 26 or later
-- An iPhone or iPad, or a simulator, with iOS 17 or later
+- An iPhone, or an iPhone simulator, with iOS 17 or later
 
 The app has no third-party dependencies.
 

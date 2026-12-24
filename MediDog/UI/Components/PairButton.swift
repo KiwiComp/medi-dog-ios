@@ -53,7 +53,7 @@ struct PairButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.pressed)
-        .buttonRepeatBehavior(kind == .decreaseIncrease ? .enabled : .disabled)
+        .repeatsAction(whileHeld: kind == .decreaseIncrease)
         .disabled(!side.isEnabled)
         .accessibilityLabel(side.label)
     }
