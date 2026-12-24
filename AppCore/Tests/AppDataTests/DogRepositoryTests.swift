@@ -7,7 +7,6 @@
 
 import AppDomain
 import Foundation
-import OSLog
 import SwiftData
 import Testing
 
@@ -122,18 +121,5 @@ struct DogRepositoryTests {
     private func dogs() async throws -> [Dog] {
         var updates = await repository.observeDogs().makeAsyncIterator()
         return try #require(try await updates.next())
-    }
-}
-
-/// A time that only changes when the test says so.
-private final class TestClock: Sendable {
-    private let time = OSAllocatedUnfairLock(
-        initialState: Date(timeIntervalSinceReferenceDate: 820_000_000)
-    )
-
-    var now: Date { time.withLock { $0 } }
-
-    func advance() {
-        time.withLock { $0 += 60 }
     }
 }

@@ -10,7 +10,6 @@ import SwiftUI
 /// A tab that is not built yet.
 enum ComingSoonFeature: CaseIterable {
     case medication
-    case expenses
     case calendar
 }
 
@@ -46,12 +45,6 @@ extension ComingSoonFeature {
                 title: "coming_soon.medication.title",
                 text: "coming_soon.medication.text"
             )
-        case .expenses:
-            Texts(
-                screen: "common.tab.expenses",
-                title: "coming_soon.expenses.title",
-                text: "coming_soon.expenses.text"
-            )
         case .calendar:
             Texts(
                 screen: "common.tab.calendar",
@@ -69,7 +62,7 @@ extension ComingSoonFeature {
 }
 
 #Preview("Dark") {
-    ComingSoonScreen(feature: .expenses)
+    ComingSoonScreen(feature: .calendar)
         .background(AppColor.background)
         .preferredColorScheme(.dark)
 }

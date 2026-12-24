@@ -31,13 +31,14 @@ The architecture is described in `docs/agents/architecture-principles.md`. The a
 - **UI:** SwiftUI. Each screen has a Route, a stateless Screen and, when it needs one, a ViewModel. The design is called Porslin and is described under [Design](#design).
 - **Navigation:** four tabs: Medication, Expenses, Calendar and Dogs. Medication has two modes, Today and All medications. The app opens in the first tab that is built: Dogs in 1.2, Expenses from 1.3 and Medication from 3.2. If there is no active dog, it opens in Dogs.
 - **No active dog:** the button in Expenses, Medication and Calendar is New dog. Without any dog, all three show an empty screen. If all dogs are archived, Expenses still shows their history, and Medication and Calendar show an empty screen.
-- **Filter:** each tab has its own dog filter. It is reset to all dogs when the app starts. After saving in a sheet, the list shows the saved item: its month, and its dog if a dog was filtered on.
+- **Filter:** each tab has its own dog filter. It is reset to all dogs when the app starts. After saving in a sheet, the list shows the saved item: its month, and its dog if a dog was filtered on. The filter stays on a dog that shares a saved expense, and goes back to all dogs if several other dogs share it.
 - **Data flow:** ViewModels read and write through repository protocols. SwiftData is never visible outside `AppData`, so `@Query` is not used.
 - **Logic:** totals and dose schedules live in `AppDomain`, separate from views and storage, and are tested with Swift Testing.
 - **Money:** `Decimal`, never `Double`. All amounts are in Swedish kronor (SEK), whatever the device's region is.
 - **Several dogs:** the user can add several dogs. All dogs are shown from the start in Medication, Expenses and Calendar, and the user can filter on one dog. The rows then say which dog they belong to. A shortcut from Dogs opens the screen filtered on that dog. The dog is chosen in a list that works for any number of dogs, with a search field when the list is long.
+- **Shared expenses:** an expense is for one or more dogs, such as food for all of them. The amount is split equally, and the öre that are left go to one dog each, so that the shares always add up to the amount. The dogs are saved with the expense, so it stays the same when a dog is added or archived later. A single dog shows only its share, and all dogs show the whole amount. Medications and events are for one dog.
 - **Archived dogs:** a dog is archived instead of deleted. It gives no reminders and is hidden, except that it is shown dimmed at the end of the dog picker in Dogs and Expenses. It cannot be chosen in the sheets, Medication or Calendar. Its expenses still count in "All dogs", so that old totals do not change. Its history is kept and it can be restored. The only dog can also be archived.
-- **Preselected in the sheets:** the dog that is filtered on, unless it is archived, or the only active dog. Otherwise the user chooses. When editing, the item keeps its own dog, even if it is archived. The category of an expense or event, and the amount and unit of a dose, are never preselected.
+- **Preselected in the sheets:** the dog that is filtered on, unless it is archived, or the only active dog. Otherwise the user chooses. When editing, the item keeps its own dogs, even if they are archived. The category of an expense or event, and the amount and unit of a dose, are never preselected.
 - **CloudKit-ready storage:** every attribute has a default or is optional, every relationship is optional, and nothing uses `@Attribute(.unique)`.
 - **Receipt photos:** stored with `@Attribute(.externalStorage)` and loaded separately from the expense.
 
@@ -88,7 +89,7 @@ Sizes that are calculated, such as the height of a wheel, are described in the T
 | Before 1.2 (done) | - | `AppButton`, `IconButton`, `PairButton` |
 | 1.2 (done) | `Porslin-Hundar`, `Porslin-Tom-hundar`, `Porslin-Ej-byggd`, `Porslin-Ej-byggd-medicin`, `Porslin-Ej-byggd-utgifter`, `Porslin-Ej-byggd-hundar`, `Porslin-Lage-hundval` | `TopCard`, `DropdownField`, `DropdownMenu`, `HeadlineValue`, `InfoBar`, `EmptyMessage`, `DogCard`, `DogImage`, `DarkTile`, `InsetPanel`, `ListRow`, `ActionBar`, `TabBar` |
 | 1.2 (done) | `Porslin-Ny-hund`, `Porslin-Tomt-ark-hund`, `Porslin-Andra-hund` | `BottomSheet`, `TextInput`, `AmountField`, `WheelPicker`, `FieldHeader`, `InlineError`, `ConfirmDialog` (when saving fails) |
-| 1.3 | `Porslin-Utgifter`, `Porslin-Utgifter-en-hund`, `Porslin-Ny-utgift`, `Porslin-Ingen-hund-utgifter`, `Porslin-Arkiv-utgifter`, `Porslin-Tomt-ark-utgift`, `Porslin-Utgift-datum`, `Porslin-Lage-kategori`, `Porslin-Detalj-utgift`, `Porslin-Andra-utgift`, `Porslin-Andra-tabort` | `MoneyField` |
+| 1.3 (done) | `Porslin-Utgifter`, `Porslin-Utgifter-en-hund`, `Porslin-Ny-utgift`, `Porslin-Ingen-hund-utgifter`, `Porslin-Arkiv-utgifter`, `Porslin-Tomt-ark-utgift`, `Porslin-Utgift-datum`, `Porslin-Lage-kategori`, `Porslin-Detalj-utgift`, `Porslin-Andra-utgift`, `Porslin-Andra-tabort` | `MoneyField` |
 | 1.4 | `Porslin-Utgifter` | `CategoryBars` |
 | 2.1 | `Porslin-Ny-utgift`, `Porslin-Andra-utgift`, `Porslin-Detalj-utgift`, `Porslin-Detalj-utan`, `Porslin-Detalj-kvitto` | `ReceiptField`, `ReceiptPreview`, `ReceiptViewer` |
 | 2.2 | `Porslin-Fraga-kamera` | - |
@@ -101,12 +102,12 @@ Sizes that are calculated, such as the height of a wheel, are described in the T
 
 ### Data model
 
-Each expense, medication and event belongs to a dog, and each dose log belongs to a medication. All models also have `id` (UUID) and `updatedAt`. Each one is a plain struct in `AppDomain`, with a matching entity (such as `ExpenseEntity`) in `AppData`. The receipt photo is stored only in the entity and is not a field in the struct.
+Each expense belongs to one or more dogs, each medication and event to one dog, and each dose log belongs to a medication. All models also have `id` (UUID) and `updatedAt`. Each one is a plain struct in `AppDomain`, with a matching entity (such as `ExpenseEntity`) in `AppData`. The receipt photo is stored only in the entity and is not a field in the struct.
 
 | Model | Fields | Added in |
 | --- | --- | --- |
 | `Dog` | name, birth date (optional), weight (optional), face, created date, archived date | Step 1 |
-| `Expense` | amount, category, date, note | Step 1 |
+| `Expense` | amount, category, dogs, date, note, created date | Step 1 |
 | `Expense` | receipt photo (only in `ExpenseEntity`) | Step 2 |
 | `Expense` | event and occurrence date (optional), for insurance payments | Step 5 |
 | `Medication` | name, dose amount, dose unit, instructions, start date, end date (optional), ended date (optional), times of day (each with its own counted from), pauses, reminder | Step 3 |
@@ -123,6 +124,8 @@ All new fields are optional or have a default value, as CloudKit requires. The f
   - `createdAt` gives the order: dogs are shown in the order they were added, with archived dogs last.
 - **`Expense`**
   - The categories are vet, food, insurance, medicine, accessories and other.
+  - `createdAt` gives the order within a day: the expense that was added last is shown first.
+  - `ExpenseDetails.share(dogID:)` gives a dog's part of the amount. The parts are calculated and never stored.
 - **`Medication`**
   - The dose is `doseAmount` (`Decimal`) and `doseUnit` (tablet, capsule, drop, ml or dose).
   - `reminder` is none, at the time, or 10 or 30 minutes before.
@@ -155,8 +158,8 @@ A dash (-) means that nothing is needed in that column.
 | --- | --- | --- | --- |
 | 1.1 Project setup (done) | Xcode project, Git repository, `AppCore` package with the `Database` actor, String Catalog, shared scheme that runs all tests | - | A write reaches an active observation; a failed write changes nothing |
 | 1.2 Dog profiles (done) | `Dog` model, entity, repository and first schema; create, update, archive and restore; store the weight; the birth date is optional | Dog list and profile view, with shortcuts to expenses, medications and the next event; an empty screen when there is no dog; one sheet to add and edit a dog, with image, name, weight and birth date; the image is one of six drawn faces, browsed with the pair button; dog picker with search, where archived dogs are shown dimmed at the end | Dog is saved, updated, archived and restored; the only dog can be archived and restored; weight above zero and at most 150, with comma and period; a birth date in the future is rejected; a new dog cannot be saved until the birth date is chosen or marked as unknown; a dog without a birth date can be saved |
-| 1.3 Manage expenses | `Expense` model, the six categories and repository; create, update and delete; validate the amount | Expense list for one month, with a month picker; one sheet to add and edit, where category and dog are chosen in dropdowns and the dog can be changed; tapping an expense opens a detail view, which opens the same sheet to edit or delete it; the date is changed one day at a time or with a wheel; everything about receipts is left out until 2.1, also in the detail view and the list | Create, update and delete; invalid amounts are rejected; a category and a dog are required; an archived dog is never preselected; an expense for an archived dog can be edited; a date in the future cannot be chosen; archiving the dog that is filtered on shows all dogs; without an active dog the app opens in Dogs |
-| 1.4 Totals | Sum per dog, month and category with `Decimal` | Total for the month and one bar per category that has expenses in the month | Totals, several dogs, archived dogs, month boundaries, decimal amounts, empty months |
+| 1.3 Manage expenses (done) | `Expense` model, the six categories and repository; create, update and delete; validate the amount; split the amount between the dogs that share the expense | Expense list for one month, with a month picker; one sheet to add and edit, where the category and one or more dogs are chosen in dropdowns and the dogs can be changed; All dogs is first in the list and ticks every active dog, and the list stays open until the user taps outside it; with one dog shown, the list has that dog's share and says what the whole amount is, and the detail view has the whole amount and each dog's share; tapping an expense opens a detail view, which opens the same sheet to edit or delete it; the date is changed one day at a time or with a wheel; everything about receipts is left out until 2.1, also in the detail view and the list; the shortcut in Dogs shows how many expenses the month has, until 1.4 shows the total | Create, update and delete; invalid amounts are rejected; a category and at least one dog are required; the shares add up to the amount, also when it cannot be split evenly; adding or archiving a dog changes no saved expense; an archived dog is never preselected; an expense for an archived dog can be edited; a date in the future cannot be chosen; archiving the dog that is filtered on shows all dogs; without an active dog the app opens in Dogs |
+| 1.4 Totals | Sum per dog, month and category with `Decimal`; the sum of a dog uses its share of each expense | Total for the month and one bar per category that has expenses in the month | Totals, several dogs, shared expenses, where the sums of the dogs add up to the total, archived dogs, month boundaries, decimal amounts, empty months |
 
 **Done when:** expenses survive a restart, totals are correct and all tests pass.
 
@@ -213,7 +216,7 @@ The README covers screenshots, key decisions and what was left out.
 | 5.1 Event schedule | `Event` model and repository, with optional recurrence every day, week, month or year, or a custom interval such as every fifth week; a single occurrence can differ from the series; calculate the next date | - | Recurrence, month ends, leap years; custom intervals, also across month ends and leap years; a changed occurrence does not affect the others |
 | 5.2 Manage events | Create, update, delete and complete events; six types; an amount is required for insurance; a new event cannot be in the past, but an event that has passed keeps its date when it is edited; an event that has passed without being completed stays in its month, marked as not done | The Calendar tab: a month calendar to browse at the top and a list of upcoming events below it; recurring events are shown in every month; one sheet to add and edit, where the fields follow the type, such as time for visits and amount for insurance; for a recurring event the app asks whether a change applies only to this one or also to all upcoming ones | Sorting; completing a recurring event gives the next date; changing or deleting all upcoming occurrences keeps the completed ones, gives no duplicates and leaves the expenses unchanged; completing can be undone; the right fields are required for each type; filter per dog |
 | 5.3 Event reminders | Share the notification limit with medications, with doses first; events that recur every day also count toward the limit of 64 | Five reminder choices in the event form; 1 hour before is only shown when the event has a time; the same prompt the first time an event with a reminder is saved, if the user has not seen it, and the same notice above the list in Calendar | Combined limit and priority; an event without a time gives its reminder at 09:00; a reminder whose time has passed is not scheduled; daily events do not push out doses |
-| 5.4 Insurance payments | Create an expense when a payment is marked as paid; the amount comes from the event and the category is insurance; the expense stores the event and the occurrence; undoing the payment deletes that expense, also if it has been edited | "Mark as paid" action with confirmation | One payment creates exactly one expense, with the right amount, dog and category; undoing it leaves none; undo works even if the user has already deleted the expense; other expenses are never deleted |
+| 5.4 Insurance payments | Create an expense when a payment is marked as paid; the amount and the dog come from the event and the category is insurance; the expense stores the event and the occurrence; undoing the payment deletes that expense, also if it has been edited | "Mark as paid" action with confirmation | One payment creates exactly one expense, with the right amount, dog and category; undoing it leaves none; undo works even if the user has already deleted the expense; other expenses are never deleted |
 
 **Done when:** recurring events produce the right next date, and all tests pass.
 
@@ -234,7 +237,7 @@ The README covers screenshots, key decisions and what was left out.
 
 | Substep | Logic | UI | Tests |
 | --- | --- | --- | --- |
-| 7.1 Turn on sync | Connect the SwiftData store to CloudKit; update open screens when changes arrive from another device | - | Existing data is kept after the update; an incoming change reaches an active observation |
+| 7.1 Turn on sync | Connect the SwiftData store to CloudKit; update open screens when changes arrive from another device | - | Existing data is kept after the update; an incoming change reaches an active observation; an expense that arrives before one of its dogs has the wrong shares until that dog arrives, and then the right ones |
 | 7.2 Duplicates | Merge dose logs that match on medication and planned time | - | Same dose logged on two devices gives one log |
 | 7.3 Sync status | Read the iCloud account status; detect when iCloud storage is full | iCloud status in settings, with help when signed out or out of storage | Each account status and full storage give the right state |
 | 7.4 Offline use | - | - | Manual check: two devices edit offline and then reconnect |

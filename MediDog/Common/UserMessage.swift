@@ -11,4 +11,6 @@ enum UserMessage: Equatable, CaseIterable {
     case saveFailed
     /// A change that was made directly on a screen could not be saved.
     case changeFailed
+    /// An expense could not be deleted.
+    case deleteFailed
 }

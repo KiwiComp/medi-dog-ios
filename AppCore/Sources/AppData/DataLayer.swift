@@ -13,6 +13,7 @@ import SwiftData
 /// Opens the store and builds everything in `AppData` that the app uses.
 public struct DataLayer: Sendable {
     public let dogRepository: any DogRepository
+    public let expenseRepository: any ExpenseRepository
 
     /// Throws when the store cannot be opened. Nothing in it is deleted or replaced.
     public init() throws {
@@ -34,5 +35,6 @@ public struct DataLayer: Sendable {
         }
         let database = Database(modelContainer: container)
         dogRepository = SwiftDataDogRepository(database: database, now: now)
+        expenseRepository = SwiftDataExpenseRepository(database: database, now: now)
     }
 }

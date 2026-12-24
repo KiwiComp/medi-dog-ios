@@ -11,25 +11,39 @@ import SwiftUI
 /// bottom. The content fills the height. It only scrolls when it does not fit, as on a small iPhone
 /// or with large text.
 struct ScreenLayout<Content: View, Bar: View>: View {
+    /// The content has a list in a `ScrollView` of its own, and what is above the list stays in
+    /// place. With the largest texts there is no space for that, so everything scrolls together.
+    var hasScrollingList = false
     @ViewBuilder let content: Content
     @ViewBuilder let bar: Bar
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
         VStack(spacing: 0) {
-            GeometryReader { proxy in
-                ScrollView {
-                    VStack(spacing: AppSpacing.lg) { content }
-                        .padding(.horizontal, AppSpacing.xl)
-                        .padding(.bottom, AppSpacing.lg)
-                        .frame(minHeight: proxy.size.height)
+            if hasScrollingList && !textSize.isAccessibilitySize {
+                stack
+                    .frame(maxHeight: .infinity)
+            } else {
+                GeometryReader { proxy in
+                    ScrollView {
+                        stack
+                            .frame(minHeight: proxy.size.height)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicators(.hidden)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .scrollIndicators(.hidden)
             }
             bar
-                .padding(.horizontal, AppSpacing.xl)
+                .padding(.horizontal, AppSpacing.sm)
                 .padding(.bottom, AppSpacing.lg)
         }
+    }
+
+    private var stack: some View {
+        VStack(spacing: AppSpacing.lg) { content }
+            .padding(.horizontal, AppSpacing.sm)
+            .padding(.bottom, AppSpacing.lg)
     }
 }
 

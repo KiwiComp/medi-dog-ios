@@ -63,4 +63,68 @@ struct ComponentLayoutTests {
         #expect(height(of: row) == AppControlSize.row)
         #expect(height(of: row, textSize: .accessibility3) > AppControlSize.row)
     }
+
+    @Test func everyKindOfInfoBarHasTheSameHeight() {
+        let pair = PairButton(
+            kind: .previousNext,
+            leading: PairButton.Side(label: "Previous") {},
+            trailing: PairButton.Side(label: "Next") {}
+        )
+
+        #expect(
+            height(of: InfoBar(label: "2026", value: "May", isLarge: true) { pair })
+                == height(of: InfoBar(label: "Date", value: "Today", onTap: {}, buttons: { pair })))
+        #expect(
+            height(of: InfoBar(values: [InfoBarValue(label: "Dog", value: "Bella")]))
+                == AppControlSize.lg)
+    }
+
+    @Test func aMenuIsAsTallWhenSeveralAreSelected() {
+        func menu(_ selections: Set<Int>) -> DropdownMenu<Int> {
+            DropdownMenu(
+                options: (0..<3).map { DropdownOption(id: $0, title: "Dog \($0)") },
+                selections: selections
+            ) { _ in }
+        }
+
+        #expect(
+            height(of: menu([]), width: AppWidth.xxl)
+                == height(of: menu([0, 1, 2]), width: AppWidth.xxl))
+    }
+
+    @Test func aRowWithADayIsAsTallAsOtherRows() {
+        let row = ListRow(day: "24", title: "Food", detail: "Bella", amount: "1,450.00") {}
+
+        #expect(height(of: row) == AppControlSize.row)
+    }
+
+    @Test(arguments: ["Choose", "Bartholomew the Great"])
+    func aRegularDropdownFieldFillsTheWidth(title: String) {
+        let field = DropdownField(
+            title: title, size: .regular, options: [DropdownOption(id: 0, title: title)],
+            selection: 0
+        ) { _ in }
+
+        #expect(size(of: field, width: 200) == CGSize(width: 200, height: AppControlSize.md))
+    }
+
+    /// The error row is always there, and the digits have the same height as the placeholder.
+    @Test func nothingMovesBelowAMoneyField() {
+        func field(_ text: String, error: String? = nil) -> MoneyField {
+            MoneyField(
+                label: "Amount", text: .constant(text), placeholder: "0.00", error: error)
+        }
+
+        #expect(height(of: field("")) == height(of: field("349.50")))
+        #expect(height(of: field("")) == height(of: field("0", error: "Too low")))
+    }
+
+    @Test func columnsShareTheWidthInProportion() {
+        let columns = ProportionalColumns(widths: [1.4, 1], spacing: 12) {
+            Color.clear.frame(height: 20)
+            Color.clear.frame(height: 30)
+        }
+
+        #expect(size(of: columns, width: 252) == CGSize(width: 252, height: 30))
+    }
 }

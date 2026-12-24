@@ -14,16 +14,21 @@ struct DogsRoute: View {
     @Environment(\.scenePhase) private var scenePhase
     private let onNewDog: () -> Void
     private let onEditDog: (UUID) -> Void
+    private let onOpenExpenses: (UUID) -> Void
 
     init(
         repository: any DogRepository,
+        expenseRepository: any ExpenseRepository,
         now: @escaping () -> Date,
         onNewDog: @escaping () -> Void,
-        onEditDog: @escaping (UUID) -> Void
+        onEditDog: @escaping (UUID) -> Void,
+        onOpenExpenses: @escaping (UUID) -> Void
     ) {
-        self.viewModel = DogsViewModel(repository: repository, now: now)
+        self.viewModel = DogsViewModel(
+            repository: repository, expenseRepository: expenseRepository, now: now)
         self.onNewDog = onNewDog
         self.onEditDog = onEditDog
+        self.onOpenExpenses = onOpenExpenses
     }
 
     var body: some View {
@@ -34,6 +39,7 @@ struct DogsRoute: View {
             onEditDog: onEditDog,
             onArchiveDog: { id in Task { await viewModel.archive(id: id) } },
             onRestoreDog: { id in Task { await viewModel.restore(id: id) } },
+            onOpenExpenses: onOpenExpenses,
             onRetry: { attempt += 1 }
         )
         .task(id: attempt) { await viewModel.observe() }

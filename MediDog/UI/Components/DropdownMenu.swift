@@ -12,6 +12,8 @@ struct DropdownOption<ID: Hashable>: Identifiable {
     let title: String
     /// Shown muted after the title, which also becomes muted. For a dog that is archived.
     var note: String? = nil
+    /// Shown before the title. For an expense category.
+    var icon: AppIcon? = nil
 }
 
 /// The texts of the search field in a `DropdownMenu`.
@@ -23,7 +25,7 @@ struct DropdownSearch {
 /// The list that a `DropdownField` opens.
 struct DropdownMenu<ID: Hashable>: View {
     let options: [DropdownOption<ID>]
-    let selection: ID?
+    let selections: Set<ID>
     /// Adds a search field when there are more than eight options.
     var search: DropdownSearch? = nil
     let onSelect: (ID) -> Void
@@ -93,14 +95,32 @@ struct DropdownMenu<ID: Hashable>: View {
                     DropdownMenuRow(
                         title: option.title,
                         note: option.note,
-                        isSelected: option.id == selection
+                        icon: option.icon,
+                        isSelected: selections.contains(option.id)
                     )
                 }
                 .buttonStyle(.pressed)
-                .accessibilityAddTraits(option.id == selection ? .isSelected : [])
+                .accessibilityAddTraits(selections.contains(option.id) ? .isSelected : [])
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { rowHeight = $0 }
             }
         }
+    }
+}
+
+extension DropdownMenu {
+    /// A menu with at most one selected option.
+    init(
+        options: [DropdownOption<ID>],
+        selection: ID?,
+        search: DropdownSearch? = nil,
+        onSelect: @escaping (ID) -> Void
+    ) {
+        self.init(
+            options: options,
+            selections: selection.map { [$0] } ?? [],
+            search: search,
+            onSelect: onSelect
+        )
     }
 }
 
@@ -115,10 +135,15 @@ extension Array {
 private struct DropdownMenuRow: View {
     let title: String
     let note: String?
+    let icon: AppIcon?
     let isSelected: Bool
 
     var body: some View {
         HStack(spacing: AppSpacing.sm) {
+            if let icon {
+                Image(icon.resource)
+                    .accessibilityHidden(true)
+            }
             Text(title)
                 .appFont(.body, weight: isSelected ? .semibold : .medium)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -165,6 +190,22 @@ private struct DropdownMenuRow: View {
                     selection: 2
                 ) { _ in }
                 DropdownMenu(
+                    options: [
+                        DropdownOption(id: 0, title: "Vet", icon: .vet),
+                        DropdownOption(id: 1, title: "Food", icon: .food),
+                    ],
+                    selection: 1
+                ) { _ in }
+                DropdownMenu(
+                    options: [
+                        DropdownOption(id: 0, title: "All dogs"),
+                        DropdownOption(id: 1, title: "Bella"),
+                        DropdownOption(id: 2, title: "Sigge"),
+                        DropdownOption(id: 3, title: "Molly", note: "Archived"),
+                    ],
+                    selections: [1, 3]
+                ) { _ in }
+                DropdownMenu(
                     options: Self.names.map { DropdownOption(id: $0, title: $0) },
                     selection: "Bella",
                     search: DropdownSearch(
@@ -179,12 +220,14 @@ private struct DropdownMenuRow: View {
     }
 
     #Preview("Light") {
-        DropdownMenuStates()
+        ScrollView { DropdownMenuStates() }
+            .background(AppColor.background)
             .preferredColorScheme(.light)
     }
 
     #Preview("Dark") {
-        DropdownMenuStates()
+        ScrollView { DropdownMenuStates() }
+            .background(AppColor.background)
             .preferredColorScheme(.dark)
     }
 
