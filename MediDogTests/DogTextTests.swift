@@ -34,4 +34,22 @@ struct DogTextTests {
         #expect(text.contains("2020"))
         #expect(text.contains("\(day)"))
     }
+
+    @Test func theYearIsOnlyShownWhenItIsAnotherOne() {
+        let today = CalendarDay(year: 2026, month: 12, day: 24)
+
+        let thisYear = CalendarDay(year: 2026, month: 1, day: 13).weekdayText(today: today)
+        let lastYear = CalendarDay(year: 2025, month: 12, day: 13).weekdayText(today: today)
+
+        #expect(thisYear.contains("13"))
+        #expect(!thisYear.contains("2026"))
+        #expect(lastYear.contains("2025"))
+    }
+
+    @Test func aMonthHasAnUppercaseLetterOnItsOwn() {
+        let month = CalendarMonth(CalendarDay(year: 2026, month: 12, day: 1))
+
+        #expect(month.title.first?.isUppercase == true)
+        #expect(month.title.lowercased() == month.name.lowercased())
+    }
 }

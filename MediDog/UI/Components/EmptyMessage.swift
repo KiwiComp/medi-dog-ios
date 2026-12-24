@@ -11,7 +11,8 @@ import SwiftUI
 /// space it is given. A button for it goes in the `ActionBar` below.
 struct EmptyMessage: View {
     let title: String
-    let text: String
+    /// `nil` when the title says it all, as in a month without expenses.
+    var text: String? = nil
 
     var body: some View {
         VStack(spacing: AppSpacing.sm) {
@@ -19,10 +20,12 @@ struct EmptyMessage: View {
                 .appFont(.title)
                 .foregroundStyle(AppColor.text)
                 .accessibilityAddTraits(.isHeader)
-            Text(text)
-                .appFont(.body)
-                .lineSpacing(AppSpacing.xs)
-                .foregroundStyle(AppColor.textSecondary)
+            if let text {
+                Text(text)
+                    .appFont(.body)
+                    .lineSpacing(AppSpacing.xs)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, AppSpacing.xl)
@@ -35,11 +38,16 @@ struct EmptyMessage: View {
     /// `EmptyMessage` in the surface it usually has, for previews.
     struct EmptyMessageStates: View {
         var body: some View {
-            InsetPanel {
-                EmptyMessage(
-                    title: "No medications yet",
-                    text: "Add the first one, and you will see the doses here."
-                )
+            VStack(spacing: AppSpacing.xl) {
+                InsetPanel {
+                    EmptyMessage(
+                        title: "No medications yet",
+                        text: "Add the first one, and you will see the doses here."
+                    )
+                }
+                InsetPanel {
+                    EmptyMessage(title: "No expenses in December")
+                }
             }
             .padding(AppSpacing.xl)
             .background(AppColor.background)

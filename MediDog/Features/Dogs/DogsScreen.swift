@@ -20,8 +20,16 @@ struct DogsContent: Equatable {
     /// `nil` only when there are no dogs.
     var selectedID: UUID?
     var today: CalendarDay
+    /// `nil` until they have been read.
+    var expenses: [Expense]? = nil
 
     var selected: Dog? { dogs.first { $0.id == selectedID } }
+
+    /// How many expenses the selected dog has this month. `nil` until it is known.
+    var numberOfExpenses: Int? {
+        guard let selectedID else { return nil }
+        return expenses?.count(month: CalendarMonth(today), dogID: selectedID)
+    }
 }
 
 struct DogsScreen: View {
@@ -31,6 +39,7 @@ struct DogsScreen: View {
     let onEditDog: (UUID) -> Void
     let onArchiveDog: (UUID) -> Void
     let onRestoreDog: (UUID) -> Void
+    let onOpenExpenses: (UUID) -> Void
     let onRetry: () -> Void
 
     var body: some View {
@@ -47,7 +56,11 @@ struct DogsScreen: View {
                 if let dog = content.selected {
                     topCard(dog, content: content)
                     DogStrip(content: content, onSelectDog: onSelectDog)
-                    DogShortcuts(dog: dog, today: content.today)
+                    DogShortcuts(
+                        dog: dog,
+                        today: content.today,
+                        numberOfExpenses: content.numberOfExpenses
+                    ) { onOpenExpenses(dog.id) }
                 } else {
                     title
                     message("dogs.empty.title", "dogs.empty.text")
@@ -61,7 +74,7 @@ struct DogsScreen: View {
             case .loading, .content:
                 ActionBar {
                     AppButton(
-                        title: String(localized: "dogs.new"),
+                        title: String(localized: "common.dog.new"),
                         icon: .plus,
                         style: .inset,
                         action: onNewDog
@@ -92,18 +105,9 @@ struct DogsScreen: View {
         TopCard(title: String(localized: "common.tab.dogs")) {
             DropdownField(
                 title: String(localized: "dogs.switch"),
-                options: content.dogs.map { dog in
-                    DropdownOption(
-                        id: dog.id,
-                        title: dog.details.name,
-                        note: dog.isArchived ? String(localized: "dogs.archived") : nil
-                    )
-                },
+                options: content.dogs.map { DropdownOption($0, id: $0.id) },
                 selection: dog.id,
-                search: DropdownSearch(
-                    placeholder: String(localized: "dogs.search"),
-                    noResults: String(localized: "dogs.search.no_results")
-                ),
+                search: .dogs,
                 onSelect: onSelectDog
             )
         } content: {
@@ -149,7 +153,7 @@ private struct DogStrip: View {
                     }
                 }
             }
-            .contentMargins(.horizontal, AppSpacing.xl, for: .scrollContent)
+            .contentMargins(.horizontal, AppSpacing.sm, for: .scrollContent)
             .scrollIndicators(.hidden)
             // The shadows of the cards are outside the row.
             .scrollClipDisabled()
@@ -160,20 +164,24 @@ private struct DogStrip: View {
             }
         }
         // Reaches the edges of the screen, so that cards do not disappear before them.
-        .padding(.horizontal, -AppSpacing.xl)
+        .padding(.horizontal, -AppSpacing.sm)
     }
 }
 
-/// The way to the dog's expenses, medications and next event. None of them is built yet.
+/// The way to the dog's expenses, medications and next event. Only the expenses are built yet.
 private struct DogShortcuts: View {
     let dog: Dog
     let today: CalendarDay
+    let numberOfExpenses: Int?
+    let onOpenExpenses: () -> Void
 
     var body: some View {
         InsetPanel {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                ForEach(labels, id: \.self) { label in
+                ListRow(label: expensesLabel, value: expensesValue, action: onOpenExpenses)
+                Spacer(minLength: 0)
+                ForEach(comingLabels, id: \.self) { label in
                     ListRow(label: label, value: String(localized: "dogs.shortcut.coming_soon")) {}
                         .disabled(true)
                     Spacer(minLength: 0)
@@ -183,27 +191,36 @@ private struct DogShortcuts: View {
         }
     }
 
-    private var labels: [String] {
-        if dog.isArchived {
-            [
-                String(localized: "common.tab.expenses"),
-                String(localized: "dogs.shortcut.medications"),
-                String(localized: "common.tab.calendar"),
-            ]
-        } else {
-            [
-                String(localized: "dogs.shortcut.expenses \(today.monthName)"),
-                String(localized: "dogs.shortcut.medications"),
-                String(localized: "dogs.shortcut.next_event"),
-            ]
+    private var expensesLabel: String {
+        dog.isArchived
+            ? String(localized: "common.tab.expenses")
+            : String(localized: "dogs.shortcut.expenses \(today.monthName)")
+    }
+
+    private var expensesValue: String {
+        if dog.isArchived { return String(localized: "dogs.shortcut.history") }
+        return switch numberOfExpenses {
+        // A space keeps the height of the row.
+        case nil: " "
+        case 0: String(localized: "dogs.shortcut.no_expenses")
+        case let number?: String(localized: "dogs.shortcut.expense_count \(number)")
         }
+    }
+
+    private var comingLabels: [String] {
+        [
+            String(localized: "dogs.shortcut.medications"),
+            dog.isArchived
+                ? String(localized: "common.tab.calendar")
+                : String(localized: "dogs.shortcut.next_event"),
+        ]
     }
 }
 
 extension Dog {
     /// The age, or that the dog is archived. Empty when the age is not known.
     fileprivate func status(today: CalendarDay) -> String {
-        if isArchived { return String(localized: "dogs.archived") }
+        if isArchived { return String(localized: "common.dog.archived") }
         return details.birthDate.flatMap { DogAge(birthDate: $0, today: today)?.text } ?? ""
     }
 
@@ -227,6 +244,7 @@ extension Dog {
                 onEditDog: { _ in },
                 onArchiveDog: { _ in },
                 onRestoreDog: { _ in },
+                onOpenExpenses: { _ in },
                 onRetry: {}
             )
             .background(AppColor.background)
@@ -256,7 +274,19 @@ extension Dog {
                 DogsContent(
                     dogs: dogs,
                     selectedID: dogs[selected].id,
-                    today: CalendarDay(year: 2026, month: 12, day: 24)
+                    today: CalendarDay(year: 2026, month: 12, day: 24),
+                    expenses: [
+                        Expense(
+                            details: ExpenseDetails(
+                                amount: 149,
+                                category: .accessories,
+                                dogIDs: [dogs[0].id],
+                                date: CalendarDay(year: 2026, month: 12, day: 3)
+                            ),
+                            createdAt: .distantPast,
+                            updatedAt: .distantPast
+                        )
+                    ]
                 )
             )
         }

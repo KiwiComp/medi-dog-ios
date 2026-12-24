@@ -80,6 +80,52 @@ struct WheelPickerTests {
             chosenDay.select(month: 3, from: tenth) == CalendarDay(year: 2027, month: 3, day: 10))
     }
 
+    /// The form for an expense has buttons for the day before and after, next to the wheels. The day
+    /// that was chosen with a wheel before them once came back.
+    @Test func aDateChangedOutsideTheWheelsKeepsItsDay() {
+        let start = CalendarDay(year: 2026, month: 12, day: 24)
+        var afterDay = ChosenDay()
+        var afterMonth = ChosenDay()
+
+        let fifteenth = afterDay.select(day: 15, from: start)
+        #expect(fifteenth == CalendarDay(year: 2026, month: 12, day: 15))
+        #expect(
+            afterDay.select(month: 11, from: fifteenth.moved(by: 2))
+                == CalendarDay(year: 2026, month: 11, day: 17))
+
+        let november = afterMonth.select(month: 11, from: start)
+        #expect(november == CalendarDay(year: 2026, month: 11, day: 24))
+        #expect(
+            afterMonth.select(year: 2025, from: november.moved(by: -3))
+                == CalendarDay(year: 2025, month: 11, day: 21))
+    }
+
+    // MARK: Last date
+
+    @Test func aDateIsNeverLaterThanTheLastOne() {
+        let last = CalendarDay(year: 2026, month: 3, day: 5)
+        var day = ChosenDay()
+        var month = ChosenDay()
+        var year = ChosenDay()
+
+        #expect(day.select(day: 6, from: last, last: last) == last)
+        #expect(day.select(day: 4, from: last, last: last) == last.moved(by: -1))
+        let february = CalendarDay(year: 2026, month: 2, day: 20)
+        #expect(month.select(month: 3, from: february, last: last) == last)
+        let earlier = CalendarDay(year: 2025, month: 11, day: 20)
+        #expect(year.select(year: 2026, from: earlier, last: last) == last)
+    }
+
+    @Test func aDayThatWasNotAllowedDoesNotComeBack() {
+        let last = CalendarDay(year: 2026, month: 12, day: 24)
+        var chosenDay = ChosenDay()
+
+        let limited = chosenDay.select(day: 28, from: last, last: last)
+        let november = chosenDay.select(month: 11, from: limited, last: last)
+
+        #expect(november == CalendarDay(year: 2026, month: 11, day: 24))
+    }
+
     @MainActor
     @Test func isThreeRowsTallAndTallerWithLargeText() {
         let picker = WheelPicker(

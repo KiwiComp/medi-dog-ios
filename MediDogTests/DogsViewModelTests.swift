@@ -205,7 +205,11 @@ struct DogsViewModelTests {
 
     @Test func todayIsUpdated() async {
         var now = Date(timeIntervalSince1970: 0)
-        let viewModel = DogsViewModel(repository: FakeDogRepository([bella]), now: { now })
+        let viewModel = DogsViewModel(
+            repository: FakeDogRepository([bella]),
+            expenseRepository: FakeExpenseRepository(),
+            now: { now }
+        )
         await viewModel.observe()
         let before = viewModel.content?.today
 
@@ -218,8 +222,67 @@ struct DogsViewModelTests {
         #expect(viewModel.selectedName == "Bella")
     }
 
-    private func viewModel(_ repository: FakeDogRepository) -> DogsViewModel {
-        DogsViewModel(repository: repository, now: { Date(timeIntervalSince1970: 0) })
+    // MARK: Expenses
+
+    @Test func countsTheExpensesOfTheSelectedDogThisMonth() async {
+        // 24 December 2026, at noon in GMT.
+        var now = Date(timeIntervalSince1970: 1_798_113_600)
+        let viewModel = DogsViewModel(
+            repository: FakeDogRepository([bella, sigge]),
+            expenseRepository: FakeExpenseRepository([
+                .example(dog: bella, day: 1), .example(dog: bella, day: 24),
+                .example(dog: bella, month: 11), .example(dog: sigge, sharedWith: [bella]),
+            ]),
+            now: { now }
+        )
+
+        await viewModel.observe()
+        #expect(viewModel.content?.numberOfExpenses == 3)
+
+        viewModel.select(id: sigge.id)
+        #expect(viewModel.content?.numberOfExpenses == 1)
+
+        now += 10 * 24 * 60 * 60
+        viewModel.refreshToday()
+        #expect(viewModel.content?.numberOfExpenses == 0)
+    }
+
+    @Test func aNewExpenseIsCounted() async throws {
+        let expenseRepository = FakeExpenseRepository()
+        let viewModel = viewModel(FakeDogRepository([bella]), expenseRepository)
+        await viewModel.observe()
+        #expect(viewModel.content?.numberOfExpenses == 0)
+
+        // The month of the start of 1970, west of GMT.
+        try await expenseRepository.addExpense(
+            Expense.example(dog: bella, year: 1969, month: 12, day: 31).details)
+        await viewModel.observe()
+
+        #expect(viewModel.content?.numberOfExpenses == 1)
+    }
+
+    @Test func canBeLoadedAgainWhenTheExpensesHaveFailed() async {
+        let expenseRepository = FakeExpenseRepository()
+        expenseRepository.error = .loadFailed
+        let viewModel = viewModel(FakeDogRepository([bella]), expenseRepository)
+
+        await viewModel.observe()
+        #expect(viewModel.state == .failed)
+
+        expenseRepository.error = nil
+        await viewModel.observe()
+        #expect(viewModel.names == ["Bella"])
+    }
+
+    private func viewModel(
+        _ repository: FakeDogRepository,
+        _ expenseRepository: FakeExpenseRepository = FakeExpenseRepository()
+    ) -> DogsViewModel {
+        DogsViewModel(
+            repository: repository,
+            expenseRepository: expenseRepository,
+            now: { Date(timeIntervalSince1970: 0) }
+        )
     }
 }
 

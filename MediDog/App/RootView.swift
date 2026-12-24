@@ -11,31 +11,56 @@ import SwiftUI
 /// Connects the screens to each other and gives them what they need.
 struct RootView: View {
     let dogRepository: any DogRepository
+    let expenseRepository: any ExpenseRepository
 
     @State private var router = Router()
 
     var body: some View {
         VStack(spacing: 0) {
-            // All tabs stay in place, so that each one keeps its state while another one is shown.
-            ZStack {
-                ForEach(AppTab.allCases, id: \.self) { tab in
-                    let isSelected = tab == router.tab
-                    screen(for: tab)
-                        .opacity(isSelected ? 1 : 0)
-                        .allowsHitTesting(isSelected)
-                        .accessibilityHidden(!isSelected)
-                }
+            if let tab = router.tab {
+                tabs(selected: tab)
             }
-            TabBar(items: AppTab.allCases.map(\.item), selection: router.tab) { router.open($0) }
-                .padding(.horizontal, AppSpacing.xl)
-                .padding(.bottom, AppSpacing.xxl)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea(.container, edges: .bottom)
         // The keyboard is only used in a menu and in the sheets, which make room for it themselves.
         .ignoresSafeArea(.keyboard)
         .background(AppColor.background, ignoresSafeAreaEdges: .all)
         .dropdownMenuHost()
-        .sheet(item: $router.sheet) { sheet(for: $0) }
+        .sheet(item: $router.sheet) { destination in
+            sheet(for: destination)
+                .sheet(item: $router.upperSheet) { sheet(for: $0) }
+        }
+        .task { router.start(hasActiveDog: await hasActiveDog()) }
+    }
+
+    @ViewBuilder
+    private func tabs(selected: AppTab) -> some View {
+        // All tabs stay in place, so that each one keeps its state while another one is shown.
+        ZStack {
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                let isSelected = tab == selected
+                screen(for: tab)
+                    .opacity(isSelected ? 1 : 0)
+                    .allowsHitTesting(isSelected)
+                    .accessibilityHidden(!isSelected)
+            }
+        }
+        TabBar(items: AppTab.allCases.map(\.item), selection: selected) { router.open($0) }
+            .padding(.horizontal, AppSpacing.sm)
+            .padding(.bottom, AppSpacing.xxl)
+    }
+
+    /// `false` also when the dogs cannot be read, since the Dogs tab says so.
+    private func hasActiveDog() async -> Bool {
+        do {
+            for try await dogs in await dogRepository.observeDogs() {
+                return dogs.contains { !$0.isArchived }
+            }
+            return false
+        } catch {
+            return false
+        }
     }
 
     @ViewBuilder
@@ -44,15 +69,26 @@ struct RootView: View {
         case .medication:
             ComingSoonScreen(feature: .medication)
         case .expenses:
-            ComingSoonScreen(feature: .expenses)
+            ExpensesRoute(
+                dogRepository: dogRepository,
+                expenseRepository: expenseRepository,
+                now: { Date() },
+                requestedDogID: router.requestedExpensesDogID,
+                onShowedDog: { router.finishExpensesRequest() },
+                onNewDog: { router.present(.newDog) },
+                onNewExpense: { router.present(.newExpense(dogID: $0)) },
+                onOpenExpense: { router.present(.expense($0)) }
+            )
         case .calendar:
             ComingSoonScreen(feature: .calendar)
         case .dogs:
             DogsRoute(
                 repository: dogRepository,
+                expenseRepository: expenseRepository,
                 now: { Date() },
                 onNewDog: { router.present(.newDog) },
-                onEditDog: { router.present(.editDog($0)) }
+                onEditDog: { router.present(.editDog($0)) },
+                onOpenExpenses: { router.openExpenses(dogID: $0) }
             )
         }
     }
@@ -64,6 +100,18 @@ struct RootView: View {
             dogForm(.new)
         case .editDog(let id):
             dogForm(.edit(id))
+        case .newExpense(let dogID):
+            expenseForm(.new(dogID: dogID))
+        case .expense(let id):
+            ExpenseDetailRoute(
+                id: id,
+                dogRepository: dogRepository,
+                expenseRepository: expenseRepository,
+                onEdit: { router.presentAbove(.editExpense(id)) },
+                onDeleted: { router.dismissAllSheets() }
+            )
+        case .editExpense(let id):
+            expenseForm(.edit(id))
         }
     }
 
@@ -73,6 +121,17 @@ struct RootView: View {
             mode: mode,
             now: { Date() },
             onSaved: { router.dismissSheet() }
+        )
+    }
+
+    private func expenseForm(_ mode: ExpenseFormMode) -> some View {
+        ExpenseFormRoute(
+            dogRepository: dogRepository,
+            expenseRepository: expenseRepository,
+            mode: mode,
+            now: { Date() },
+            onSaved: { router.dismissSheet() },
+            onDeleted: { router.dismissAllSheets() }
         )
     }
 }

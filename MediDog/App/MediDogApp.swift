@@ -30,7 +30,10 @@ struct MediDogApp: App {
         WindowGroup {
             switch startup {
             case .ready(let dataLayer):
-                RootView(dogRepository: dataLayer.dogRepository)
+                RootView(
+                    dogRepository: dataLayer.dogRepository,
+                    expenseRepository: dataLayer.expenseRepository
+                )
             case .failed:
                 StartupFailedView { startup = .open() }
             }

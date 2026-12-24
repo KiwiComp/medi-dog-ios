@@ -33,6 +33,33 @@ struct DataLayerTests {
         #expect(try await dogs(in: dataLayer(store)).map(\.details) == [details])
     }
 
+    @Test func expensesAreStillThereWhenTheStoreIsOpenedAgain() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = folder.appending(path: "Test.store")
+        for name in ["Bella", "Sigge"] {
+            try await dataLayer(store).dogRepository.addDog(DogDetails(name: name))
+        }
+        let dogIDs = Set(try await dogs(in: dataLayer(store)).map(\.id))
+        #expect(dogIDs.count == 2)
+        // Amounts that are easy to get wrong if they are stored as something else than decimals.
+        let saved = ["0.01", "349.95", "9999999.99"].compactMap { Decimal(string: $0) }.map {
+            ExpenseDetails(
+                amount: $0, category: .vet, dogIDs: dogIDs,
+                date: CalendarDay(year: 2026, month: 12, day: 31), note: "Kontroll")
+        }
+
+        for details in saved {
+            try await dataLayer(store).expenseRepository.addExpense(details)
+        }
+
+        var updates = try await dataLayer(store).expenseRepository.observeExpenses()
+            .makeAsyncIterator()
+        let expenses = try #require(try await updates.next()).map(\.details)
+        #expect(expenses.sorted { $0.amount < $1.amount } == saved)
+    }
+
     @Test func storeThatCannotBeOpenedIsLeftAsItIs() throws {
         let store = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
         let content = Data("Not a database".utf8)

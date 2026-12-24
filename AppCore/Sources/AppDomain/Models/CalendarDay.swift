@@ -39,6 +39,13 @@ public struct CalendarDay: Hashable, Sendable {
         return Self.calendar(.gmt).date(from: parts) ?? .distantPast
     }
 
+    /// The day a number of days ahead, or back if it is negative.
+    public func moved(by days: Int) -> CalendarDay {
+        let date = Self.calendar(.gmt).date(byAdding: .day, value: days, to: startInGMT)
+        // There is always a date, since every day in this calendar has a day after it.
+        return date.map { CalendarDay($0, timeZone: .gmt) } ?? self
+    }
+
     /// - Parameter month: 1 to 12.
     public static func numberOfDays(inMonth month: Int, year: Int) -> Int {
         switch month {

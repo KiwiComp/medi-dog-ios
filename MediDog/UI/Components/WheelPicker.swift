@@ -15,6 +15,8 @@ struct WheelPicker: View {
     /// Where the wheels stand until then.
     let startDate: CalendarDay
     let years: ClosedRange<Int>
+    /// The last day that can be chosen. The wheels turn back to it when they stop on a later one.
+    var lastDate: CalendarDay? = nil
     /// Adds a glow. The text of the error is in the `FieldHeader` above.
     var hasError = false
 
@@ -24,14 +26,18 @@ struct WheelPicker: View {
 
     var body: some View {
         let shown = date ?? startDate
-        WheelColumns(widths: [1, 1.5, 1.2]) {
+        ProportionalColumns(widths: [1, 1.5, 1.2]) {
             WheelColumn(
                 label: String(localized: "wheel_picker.day"),
                 values: Array(1...CalendarDay.numberOfDays(inMonth: shown.month, year: shown.year)),
                 selection: shown.day,
                 rowHeight: rowHeight,
                 title: { String($0) },
-                onSelect: { date = chosenDay.select(day: $0, from: shown) }
+                onSelect: {
+                    let day = chosenDay.select(day: $0, from: shown, last: lastDate)
+                    date = day
+                    return day.day
+                }
             )
             // The rows mean other days when the length of the month changes.
             .id(CalendarDay.numberOfDays(inMonth: shown.month, year: shown.year))
@@ -41,7 +47,11 @@ struct WheelPicker: View {
                 selection: shown.month,
                 rowHeight: rowHeight,
                 title: monthName,
-                onSelect: { date = chosenDay.select(month: $0, from: shown) }
+                onSelect: {
+                    let day = chosenDay.select(month: $0, from: shown, last: lastDate)
+                    date = day
+                    return day.month
+                }
             )
             WheelColumn(
                 label: String(localized: "wheel_picker.year"),
@@ -50,7 +60,11 @@ struct WheelPicker: View {
                 isEndless: false,
                 rowHeight: rowHeight,
                 title: { String($0) },
-                onSelect: { date = chosenDay.select(year: $0, from: shown) }
+                onSelect: {
+                    let day = chosenDay.select(year: $0, from: shown, last: lastDate)
+                    date = day
+                    return day.year
+                }
             )
         }
         .frame(height: 3 * rowHeight)
@@ -79,28 +93,37 @@ struct WheelPicker: View {
     }
 }
 
-/// Places columns next to each other, with widths in proportion to each other.
-private struct WheelColumns: Layout {
+/// Places columns next to each other, with widths in proportion to each other. It fills the width.
+struct ProportionalColumns: Layout {
     let widths: [CGFloat]
+    var spacing: CGFloat = 0
 
     func sizeThatFits(
         proposal: ProposedViewSize, subviews: Subviews, cache: inout Void
     ) -> CGSize {
-        proposal.replacingUnspecifiedDimensions()
+        let width = proposal.replacingUnspecifiedDimensions().width
+        let heights = zip(subviews, columns(in: width)).map { subview, column in
+            subview.sizeThatFits(ProposedViewSize(width: column, height: proposal.height)).height
+        }
+        return CGSize(width: width, height: heights.max() ?? 0)
     }
 
     func placeSubviews(
         in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void
     ) {
-        let unit = bounds.width / widths.reduce(0, +)
         var x = bounds.minX
-        for (subview, width) in zip(subviews, widths) {
+        for (subview, column) in zip(subviews, columns(in: bounds.width)) {
             subview.place(
                 at: CGPoint(x: x, y: bounds.minY),
-                proposal: ProposedViewSize(width: width * unit, height: bounds.height)
+                proposal: ProposedViewSize(width: column, height: bounds.height)
             )
-            x += width * unit
+            x += column + spacing
         }
+    }
+
+    private func columns(in width: CGFloat) -> [CGFloat] {
+        let available = max(width - spacing * CGFloat(widths.count - 1), 0)
+        return widths.map { $0 / widths.reduce(0, +) * available }
     }
 }
 
@@ -111,7 +134,8 @@ private struct WheelColumn: View {
     let selection: Int
     let rowHeight: CGFloat
     let title: (Int) -> String
-    let onSelect: (Int) -> Void
+    /// Gives the value that was selected. It is another one if the value is not allowed.
+    let onSelect: (Int) -> Int
 
     /// The row in the middle. `nil` when no row has the selected value.
     @State private var row: Int?
@@ -124,7 +148,7 @@ private struct WheelColumn: View {
         isEndless: Bool = true,
         rowHeight: CGFloat,
         title: @escaping (Int) -> String,
-        onSelect: @escaping (Int) -> Void
+        onSelect: @escaping (Int) -> Int
     ) {
         let rows = WheelRows(values: values, isEndless: isEndless)
         self.label = label
@@ -149,7 +173,7 @@ private struct WheelColumn: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: rowHeight)
                         .contentShape(Rectangle())
-                        .onTapGesture { withAnimation { row = index } }
+                        .onTapGesture { withAnimation { turn(to: index) } }
                 }
             }
             .scrollTargetLayout()
@@ -161,12 +185,18 @@ private struct WheelColumn: View {
         .sensoryFeedback(.selection, trigger: row)
         .onChange(of: row) { _, row in
             guard let row, rows.value(at: row) != selection else { return }
-            onSelect(rows.value(at: row))
+            _ = onSelect(rows.value(at: row))
         }
         .onChange(of: selection) { _, selection in
             if let row, rows.value(at: row) == selection { return }
             row = rows.row(of: selection, near: row ?? rows.count / 2)
         }
+        .modifier(
+            WheelStop(row: row) {
+                guard let row, rows.value(at: row) != selection else { return }
+                withAnimation { self.row = rows.row(of: selection, near: row) }
+            }
+        )
         // The element of a scroll view has no value and is larger than what is seen of it.
         .accessibilityHidden(true)
         .overlay { accessibilityElement }
@@ -181,38 +211,97 @@ private struct WheelColumn: View {
             .accessibilityAdjustableAction { direction in
                 guard let row else { return }
                 switch direction {
-                case .increment: self.row = min(row + 1, rows.count - 1)
-                case .decrement: self.row = max(row - 1, 0)
+                case .increment: turn(to: min(row + 1, rows.count - 1))
+                case .decrement: turn(to: max(row - 1, 0))
                 @unknown default: break
                 }
             }
+    }
+
+    /// Goes directly to the closest row that is allowed.
+    private func turn(to index: Int) {
+        row = rows.row(of: onSelect(rows.value(at: index)), near: index)
+    }
+}
+
+/// Runs an action when the user has turned a wheel and it has stopped.
+private struct WheelStop: ViewModifier {
+    let row: Int?
+    let action: () -> Void
+
+    @State private var numberOfStops = 0
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.onScrollPhaseChange { _, phase in
+                if phase == .idle { action() }
+            }
+        } else {
+            // iOS 17 does not say when a scroll view stops, so wait until the row stays the same.
+            content
+                .task(id: row) {
+                    do {
+                        try await Task.sleep(for: .milliseconds(300))
+                        numberOfStops += 1
+                    } catch {
+                        // The wheel is still turning, and the next row has its own task.
+                    }
+                }
+                .onChange(of: numberOfStops) { action() }
+        }
     }
 }
 
 /// The date after the user has turned a wheel, and the day the user chose last. A shorter month can
 /// show an earlier day, but the chosen one comes back when the wheel has passed that month.
+///
+/// The date is never later than the last one that is allowed, if there is one.
 struct ChosenDay {
     /// `nil` until the user turns a wheel. The date can arrive after the wheels have appeared, so
     /// the day they show before that must not be kept.
     private var day: Int?
+    /// The date that the wheels gave last. If another one is shown, it has been changed in some other
+    /// way, such as with a button, and the chosen day must not come back.
+    private var result: CalendarDay?
 
-    mutating func select(day: Int, from shown: CalendarDay) -> CalendarDay {
-        self.day = day
-        return CalendarDay(year: shown.year, month: shown.month, day: day)
+    mutating func select(
+        day: Int, from shown: CalendarDay, last: CalendarDay? = nil
+    ) -> CalendarDay {
+        let date = CalendarDay(year: shown.year, month: shown.month, day: day).limited(to: last)
+        self.day = date.day
+        result = date
+        return date
     }
 
-    mutating func select(month: Int, from shown: CalendarDay) -> CalendarDay {
-        CalendarDay(year: shown.year, month: month, day: keptDay(from: shown))
+    mutating func select(
+        month: Int, from shown: CalendarDay, last: CalendarDay? = nil
+    ) -> CalendarDay {
+        let date = CalendarDay(year: shown.year, month: month, day: keptDay(from: shown))
+            .limited(to: last)
+        result = date
+        return date
     }
 
-    mutating func select(year: Int, from shown: CalendarDay) -> CalendarDay {
-        CalendarDay(year: year, month: shown.month, day: keptDay(from: shown))
+    mutating func select(
+        year: Int, from shown: CalendarDay, last: CalendarDay? = nil
+    ) -> CalendarDay {
+        let date = CalendarDay(year: year, month: shown.month, day: keptDay(from: shown))
+            .limited(to: last)
+        result = date
+        return date
     }
 
     private mutating func keptDay(from shown: CalendarDay) -> Int {
+        if shown != result { day = nil }
         let kept = day ?? shown.day
         day = kept
         return kept
+    }
+}
+
+extension CalendarDay {
+    fileprivate func limited(to last: CalendarDay?) -> CalendarDay {
+        min(self, last ?? self)
     }
 }
 
@@ -249,6 +338,7 @@ struct WheelRows {
                     date: .constant(CalendarDay(year: 2026, month: 12, day: 25)),
                     startDate: Self.today,
                     years: 1986...2026,
+                    lastDate: Self.today,
                     hasError: true
                 )
             }

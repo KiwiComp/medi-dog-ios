@@ -39,6 +39,16 @@ struct CalendarDayTests {
         #expect(CalendarDay(day.startInGMT, timeZone: .gmt) == day)
     }
 
+    @Test(arguments: [
+        (1, CalendarDay(year: 2027, month: 1, day: 1)),
+        (-31, CalendarDay(year: 2026, month: 11, day: 30)),
+        (0, CalendarDay(year: 2026, month: 12, day: 31)),
+        (365 + 60, CalendarDay(year: 2028, month: 2, day: 29)),
+    ])
+    func movesAcrossMonthsAndYears(days: Int, expected: CalendarDay) {
+        #expect(CalendarDay(year: 2026, month: 12, day: 31).moved(by: days) == expected)
+    }
+
     @Test func comparesYearThenMonthThenDay() {
         let days = [
             CalendarDay(year: 2025, month: 12, day: 31),

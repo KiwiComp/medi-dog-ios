@@ -20,29 +20,56 @@ final class DogsViewModel {
     private(set) var state = DogsState.loading
     var message: UserMessage?
 
+    /// `nil` until they have been read. The dogs are shown before that.
+    private var expenses: [Expense]?
     private var failedChange: Change?
     private let repository: any DogRepository
+    private let expenseRepository: any ExpenseRepository
     private let now: () -> Date
 
-    init(repository: any DogRepository, now: @escaping () -> Date) {
+    init(
+        repository: any DogRepository,
+        expenseRepository: any ExpenseRepository,
+        now: @escaping () -> Date
+    ) {
         self.repository = repository
+        self.expenseRepository = expenseRepository
         self.now = now
     }
 
     func observe() async {
         if state == .failed { state = .loading }
         do {
-            for try await dogs in await repository.observeDogs() {
-                let dogs = dogs.inDisplayOrder()
-                state = .content(
-                    DogsContent(dogs: dogs, selectedID: selection(in: dogs), today: today))
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask { try await self.observeDogs() }
+                group.addTask { try await self.observeExpenses() }
+                // Leaves the group, which stops the other one, as soon as one of them fails.
+                for try await _ in group {}
             }
         } catch {
             state = .failed
         }
     }
 
-    /// Updates the ages, in case it has become another day while the app was in the background.
+    private func observeDogs() async throws {
+        for try await dogs in await repository.observeDogs() {
+            let dogs = dogs.inDisplayOrder()
+            state = .content(
+                DogsContent(
+                    dogs: dogs, selectedID: selection(in: dogs), today: today, expenses: expenses))
+        }
+    }
+
+    private func observeExpenses() async throws {
+        for try await expenses in await expenseRepository.observeExpenses() {
+            self.expenses = expenses
+            guard case .content(var content) = state else { continue }
+            content.expenses = expenses
+            state = .content(content)
+        }
+    }
+
+    /// Updates the ages and the month, in case it has become another day while the app was in the background.
     func refreshToday() {
         guard case .content(var content) = state else { return }
         content.today = today

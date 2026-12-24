@@ -11,6 +11,7 @@ extension UserMessage {
     var title: String {
         switch self {
         case .saveFailed, .changeFailed: String(localized: "common.save_failed.title")
+        case .deleteFailed: String(localized: "common.delete_failed.title")
         }
     }
 
@@ -18,6 +19,7 @@ extension UserMessage {
         switch self {
         case .saveFailed: String(localized: "common.save_failed.text")
         case .changeFailed: String(localized: "common.change_failed.text")
+        case .deleteFailed: String(localized: "common.delete_failed.text")
         }
     }
 }
