@@ -29,7 +29,7 @@ struct IconButton: View {
             }
         }
         .buttonStyle(.pressed)
-        .buttonRepeatBehavior(repeatsWhileHeld ? .enabled : .disabled)
+        .repeatsAction(whileHeld: repeatsWhileHeld)
         .accessibilityLabel(label)
     }
 
@@ -50,6 +50,20 @@ struct ButtonIcon: View {
     var body: some View {
         Image(icon.resource)
             .foregroundStyle(isEnabled ? AppColor.text : AppColor.disabled)
+    }
+}
+
+extension View {
+    /// Leaves out `buttonRepeatBehavior` when the button does not repeat. In a scroll view, every
+    /// value of it, also `.disabled`, makes SwiftUI warn that `onChange(of: ButtonInteractionPhase)`
+    /// tried to update multiple times per frame.
+    @ViewBuilder
+    func repeatsAction(whileHeld repeats: Bool) -> some View {
+        if repeats {
+            buttonRepeatBehavior(.enabled)
+        } else {
+            self
+        }
     }
 }
 

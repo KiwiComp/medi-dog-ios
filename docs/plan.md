@@ -11,10 +11,12 @@ MediDog is a local-first SwiftUI app that helps dog owners keep track of expense
 | 3 | Medications | Dose schedule, reminders and check-off |
 | 4 | Beta | Accessible, documented and tested by dog owners |
 | 5 | Upcoming events | Six types of events, such as vet visits and insurance, in a calendar and a list |
-| 6 | Mac and App Store | Mac version and public release |
+| 6 | App Store | Public release |
 | 7 | iCloud sync | Same data on all of the user's devices |
 
 The steps are done in order. If time runs short, cut features rather than tests or polish.
+
+**Waiting:** iPad and Mac, until there is an MVP for iPhone. See [After the iPhone MVP](#after-the-iphone-mvp).
 
 **Not planned:** accounts, own backend, family sharing and Android.
 
@@ -23,6 +25,7 @@ The steps are done in order. If time runs short, cut features rather than tests 
 The architecture is described in `docs/agents/architecture-principles.md`. The app works fully offline, with SwiftData as its only database. The stored models follow CloudKit's rules from day one, so sync can be added in step 7 without a redesign.
 
 - **Minimum version:** iOS 17. Avoid APIs that require iOS 18 or later, or provide a fallback.
+- **Devices:** iPhone, in portrait only. There is no design for iPad, Mac or landscape.
 - **Languages:** Swedish and English, using a String Catalog from step 1.
 - **Structure:** one app target and one local package, `AppCore`, with the modules `AppDomain` (app models, protocols, calculations) and `AppData` (SwiftData and system services).
 - **UI:** SwiftUI. Each screen has a Route, a stateless Screen and, when it needs one, a ViewModel. The design is called Porslin and is described under [Design](#design).
@@ -63,6 +66,7 @@ The theme is built first, then one screen at a time, together with the component
 - **Icons and images:** all icons are custom drawings, added to Assets as SVG files and accessed with `AppIcon`. SF Symbols are not used. The medicine images and dog faces are also in Assets. Everything is drawn in the Tema tab, under Ikoner och bilder.
 - **Corners:** `RoundedRectangle` with `style: .continuous`. A surface that lies 8 inside another one gets the next smaller radius. Round ends use `Capsule()` and round buttons `Circle()`, without a value of their own.
 - **Text:** the font is Archivo, and its files are included in the app. Regular is used for running text, medium for values and buttons, and semibold for what is selected or wrong. All styles use `relativeTo`, so that the text follows the text size in iOS. The heights in `AppControlSize` are therefore minimum heights.
+- **Sheets:** iOS's own `.sheet`, always at full height. The design shows sheets that are as tall as their content, but iOS 26 adds a margin around such a sheet. The rest follows the design: a handle, no Cancel button, and what the user has filled in is discarded without a question when the sheet is dragged down.
 - **On/off:** iOS's own `Toggle`.
 - **Buttons that cannot be tapped:** an `AppButton` with a surface loses its fill and shadow and gets only an outline in `AppColor.line`, with the text in `AppColor.textMuted`. No button that can be tapped has an outline. This replaces what the design shows in the box Knapp and in the screens, where such a button looks like Nedsänkt. That style is also used for buttons that can be tapped, so the two were easy to mix up. `IconButton` and `PairButton` follow their boxes.
 
@@ -82,9 +86,9 @@ Sizes that are calculated, such as the height of a wheel, are described in the T
 | Substep | Screens in the design | New components |
 | --- | --- | --- |
 | Before 1.2 (done) | - | `AppButton`, `IconButton`, `PairButton` |
-| 1.2 | `Porslin-Hundar`, `Porslin-Tom-hundar`, `Porslin-Ej-byggd`, `Porslin-Ej-byggd-medicin`, `Porslin-Ej-byggd-utgifter`, `Porslin-Ej-byggd-hundar`, `Porslin-Lage-hundval` | `TopCard`, `DropdownField`, `DropdownMenu`, `HeadlineValue`, `InfoBar`, `EmptyMessage`, `DogCard`, `DogImage`, `DarkTile`, `InsetPanel`, `ListRow`, `ActionBar`, `TabBar` |
-| 1.2 | `Porslin-Ny-hund`, `Porslin-Tomt-ark-hund`, `Porslin-Andra-hund` | `BottomSheet`, `TextInput`, `AmountField`, `WheelPicker`, `FieldHeader`, `InlineError` |
-| 1.3 | `Porslin-Utgifter`, `Porslin-Utgifter-en-hund`, `Porslin-Ny-utgift`, `Porslin-Ingen-hund-utgifter`, `Porslin-Arkiv-utgifter`, `Porslin-Tomt-ark-utgift`, `Porslin-Utgift-datum`, `Porslin-Lage-kategori`, `Porslin-Detalj-utgift`, `Porslin-Andra-utgift`, `Porslin-Andra-tabort` | `MoneyField`, `ConfirmDialog` |
+| 1.2 (done) | `Porslin-Hundar`, `Porslin-Tom-hundar`, `Porslin-Ej-byggd`, `Porslin-Ej-byggd-medicin`, `Porslin-Ej-byggd-utgifter`, `Porslin-Ej-byggd-hundar`, `Porslin-Lage-hundval` | `TopCard`, `DropdownField`, `DropdownMenu`, `HeadlineValue`, `InfoBar`, `EmptyMessage`, `DogCard`, `DogImage`, `DarkTile`, `InsetPanel`, `ListRow`, `ActionBar`, `TabBar` |
+| 1.2 (done) | `Porslin-Ny-hund`, `Porslin-Tomt-ark-hund`, `Porslin-Andra-hund` | `BottomSheet`, `TextInput`, `AmountField`, `WheelPicker`, `FieldHeader`, `InlineError`, `ConfirmDialog` (when saving fails) |
+| 1.3 | `Porslin-Utgifter`, `Porslin-Utgifter-en-hund`, `Porslin-Ny-utgift`, `Porslin-Ingen-hund-utgifter`, `Porslin-Arkiv-utgifter`, `Porslin-Tomt-ark-utgift`, `Porslin-Utgift-datum`, `Porslin-Lage-kategori`, `Porslin-Detalj-utgift`, `Porslin-Andra-utgift`, `Porslin-Andra-tabort` | `MoneyField` |
 | 1.4 | `Porslin-Utgifter` | `CategoryBars` |
 | 2.1 | `Porslin-Ny-utgift`, `Porslin-Andra-utgift`, `Porslin-Detalj-utgift`, `Porslin-Detalj-utan`, `Porslin-Detalj-kvitto` | `ReceiptField`, `ReceiptPreview`, `ReceiptViewer` |
 | 2.2 | `Porslin-Fraga-kamera` | - |
@@ -101,7 +105,7 @@ Each expense, medication and event belongs to a dog, and each dose log belongs t
 
 | Model | Fields | Added in |
 | --- | --- | --- |
-| `Dog` | name, birth date (optional), weight (optional), face, archived date | Step 1 |
+| `Dog` | name, birth date (optional), weight (optional), face, created date, archived date | Step 1 |
 | `Expense` | amount, category, date, note | Step 1 |
 | `Expense` | receipt photo (only in `ExpenseEntity`) | Step 2 |
 | `Expense` | event and occurrence date (optional), for insurance payments | Step 5 |
@@ -114,7 +118,9 @@ All new fields are optional or have a default value, as CloudKit requires. The f
 - **`Dog`**
   - `weight` is a `Decimal` in kilograms. Only the latest weight is stored.
   - `face` is the drawn face that the user has chosen. The default is `floppy`.
-  - The birth date is optional, since the user can answer that it is unknown.
+  - The birth date is optional, since the user can answer that it is unknown. For a new dog, the user must either choose a date or give that answer before saving.
+  - The birth date is a day without a time, so that it stays the same in every time zone.
+  - `createdAt` gives the order: dogs are shown in the order they were added, with archived dogs last.
 - **`Expense`**
   - The categories are vet, food, insurance, medicine, accessories and other.
 - **`Medication`**
@@ -148,8 +154,8 @@ A dash (-) means that nothing is needed in that column.
 | Substep | Logic | UI | Tests |
 | --- | --- | --- | --- |
 | 1.1 Project setup (done) | Xcode project, Git repository, `AppCore` package with the `Database` actor, String Catalog, shared scheme that runs all tests | - | A write reaches an active observation; a failed write changes nothing |
-| 1.2 Dog profiles | `Dog` model, entity, repository and first schema; create, update, archive and restore; store the weight; the birth date is optional | Dog list and profile view, with shortcuts to expenses, medications and the next event; an empty screen when there is no dog; one sheet to add and edit a dog, with image, name, weight and birth date; the image is one of six drawn faces, browsed with the pair button; dog picker with search, where archived dogs are shown dimmed at the end | Dog is saved, updated, archived and restored; archiving the dog that is filtered on shows all dogs; the only dog can be archived and restored; without an active dog the app opens in Dogs; weight above zero and at most 150, with comma and period; a birth date in the future is rejected; a dog without a birth date can be saved |
-| 1.3 Manage expenses | `Expense` model, the six categories and repository; create, update and delete; validate the amount | Expense list for one month, with a month picker; one sheet to add and edit, where category and dog are chosen in dropdowns and the dog can be changed; tapping an expense opens a detail view, which opens the same sheet to edit or delete it; the date is changed one day at a time or with a wheel; everything about receipts is left out until 2.1, also in the detail view and the list | Create, update and delete; invalid amounts are rejected; a category and a dog are required; an archived dog is never preselected; an expense for an archived dog can be edited; a date in the future cannot be chosen |
+| 1.2 Dog profiles (done) | `Dog` model, entity, repository and first schema; create, update, archive and restore; store the weight; the birth date is optional | Dog list and profile view, with shortcuts to expenses, medications and the next event; an empty screen when there is no dog; one sheet to add and edit a dog, with image, name, weight and birth date; the image is one of six drawn faces, browsed with the pair button; dog picker with search, where archived dogs are shown dimmed at the end | Dog is saved, updated, archived and restored; the only dog can be archived and restored; weight above zero and at most 150, with comma and period; a birth date in the future is rejected; a new dog cannot be saved until the birth date is chosen or marked as unknown; a dog without a birth date can be saved |
+| 1.3 Manage expenses | `Expense` model, the six categories and repository; create, update and delete; validate the amount | Expense list for one month, with a month picker; one sheet to add and edit, where category and dog are chosen in dropdowns and the dog can be changed; tapping an expense opens a detail view, which opens the same sheet to edit or delete it; the date is changed one day at a time or with a wheel; everything about receipts is left out until 2.1, also in the detail view and the list | Create, update and delete; invalid amounts are rejected; a category and a dog are required; an archived dog is never preselected; an expense for an archived dog can be edited; a date in the future cannot be chosen; archiving the dog that is filtered on shows all dogs; without an active dog the app opens in Dogs |
 | 1.4 Totals | Sum per dog, month and category with `Decimal` | Total for the month and one bar per category that has expenses in the month | Totals, several dogs, archived dogs, month boundaries, decimal amounts, empty months |
 
 **Done when:** expenses survive a restart, totals are correct and all tests pass.
@@ -211,18 +217,16 @@ The README covers screenshots, key decisions and what was left out.
 
 **Done when:** recurring events produce the right next date, and all tests pass.
 
-### Step 6: Mac and App Store
+### Step 6: App Store
 
-**Goal:** the app is publicly available on iPhone and Mac.
+**Goal:** the app is publicly available on iPhone.
 
 | Substep | Logic | UI | Tests |
 | --- | --- | --- | --- |
-| 6.1 Mac app | Mac destination; separate iOS-only code | Sidebar with the same four parts as the tabs, menus and keyboard shortcuts | Existing tests pass on Mac |
-| 6.2 Receipts on Mac | Import images from files | File picker and drag and drop | Valid files are imported, unsupported files are rejected |
-| 6.3 Store material | Privacy policy and privacy details | Screenshots and texts in Swedish and English | - |
-| 6.4 Release | Submit for App Store review | - | Full manual check of the release build on iPhone and Mac |
+| 6.1 Store material | Privacy policy and privacy details | Screenshots and texts in Swedish and English | - |
+| 6.2 Release | Submit for App Store review | - | Full manual check of the release build on iPhone |
 
-**Done when:** both versions are live in the App Store.
+**Done when:** the app is live in the App Store.
 
 ### Step 7: iCloud sync
 
@@ -237,3 +241,14 @@ The README covers screenshots, key decisions and what was left out.
 | 7.5 Release | Deploy the CloudKit schema to production; update the privacy policy and privacy details | - | Sync works in a TestFlight build |
 
 **Done when:** two devices show the same data after both have been offline.
+
+## After the iPhone MVP
+
+iPad and Mac wait until there is an MVP for iPhone. Neither has a design yet, so each one starts with that.
+
+| Part | Logic | UI | Tests |
+| --- | --- | --- | --- |
+| iPad app | - | Layouts for a larger screen and for landscape | Existing tests pass on iPad |
+| Mac app | Mac destination; separate iOS-only code | Sidebar with the same four parts as the tabs, menus and keyboard shortcuts | Existing tests pass on Mac |
+| Receipts on Mac | Import images from files | File picker and drag and drop | Valid files are imported, unsupported files are rejected |
+| Release | Submit for App Store review | Screenshots for each device | Full manual check of the release build on each device |

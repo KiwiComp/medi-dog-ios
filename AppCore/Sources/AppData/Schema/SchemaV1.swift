@@ -1,0 +1,39 @@
+//
+//  SchemaV1.swift
+//  AppData
+//
+//  Created by KiwiComp on 2026-12-24.
+//
+
+import Foundation
+import SwiftData
+
+typealias DogEntity = SchemaV1.DogEntity
+
+enum SchemaV1: VersionedSchema {
+    static let versionIdentifier = Schema.Version(1, 0, 0)
+
+    static var models: [any PersistentModel.Type] { [DogEntity.self] }
+}
+
+extension SchemaV1 {
+    @Model
+    final class DogEntity {
+        var id: UUID = UUID()
+        var name: String = ""
+        /// The start of the day in GMT, so that the day is the same in every time zone.
+        var birthDate: Date?
+        /// In kilograms.
+        var weight: Decimal?
+        /// The raw value of a `DogFace`.
+        var face: String = "floppy"
+        var createdAt: Date = Date.distantPast
+        var archivedDate: Date?
+        var updatedAt: Date = Date.distantPast
+
+        init(id: UUID, createdAt: Date) {
+            self.id = id
+            self.createdAt = createdAt
+        }
+    }
+}
