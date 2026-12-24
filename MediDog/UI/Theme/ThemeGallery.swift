@@ -6,6 +6,7 @@
 //
 
 #if DEBUG
+    import AppDomain
     import SwiftUI
 
     /// Every value in the theme, for previews.
@@ -16,6 +17,9 @@
                 shadows
                 fonts
                 measures
+                icons
+                medications
+                dogFaces
             }
             .padding(AppSpacing.xl)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -105,17 +109,23 @@
                 }
                 section("AppIconSize") {
                     HStack(alignment: .bottom, spacing: AppSpacing.xl) {
-                        icon("sm", AppIconSize.sm)
-                        icon("md", AppIconSize.md)
-                        icon("lg", AppIconSize.lg)
-                        icon("xl", AppIconSize.xl)
+                        icon("sm", .checkSmall, size: AppIconSize.sm)
+                        icon("md", .check, size: AppIconSize.md)
+                        icon("lg", .receipt, size: AppIconSize.lg)
+                        icon("xl", .receiptLarge, size: AppIconSize.xl)
                     }
                 }
                 section("AppTileSize") {
                     HStack(alignment: .bottom, spacing: AppSpacing.lg) {
-                        tile("sm", AppTileSize.sm, AppRadius.sm)
-                        tile("md", AppTileSize.md, AppRadius.md)
-                        tile("lg", AppTileSize.lg, AppRadius.lg)
+                        tile("sm", AppTileSize.sm, AppRadius.sm) {
+                            Image(AppIcon.dogs.resource)
+                        }
+                        tile("md", AppTileSize.md, AppRadius.md) {
+                            Image(AppIcon.receiptLarge.resource)
+                        }
+                        tile("lg", AppTileSize.lg, AppRadius.lg) {
+                            Image(MedicationArt.tablet.resource)
+                        }
                     }
                 }
                 section("AppRadius") {
@@ -124,6 +134,81 @@
                         corner("md", AppRadius.md)
                         corner("lg", AppRadius.lg)
                         corner("xl", AppRadius.xl)
+                    }
+                }
+            }
+        }
+
+        private var icons: some View {
+            section("AppIcon") {
+                LazyVGrid(columns: columns(3), spacing: AppSpacing.lg) {
+                    icon("plus", .plus)
+                    icon("plusSmall", .plusSmall)
+                    icon("minus", .minus)
+                    icon("previous", .previous)
+                    icon("next", .next)
+                    icon("chevronUpDown", .chevronUpDown)
+                    icon("chevronRight", .chevronRight)
+                    icon("check", .check)
+                    icon("checkSmall", .checkSmall)
+                    icon("close", .close)
+                    icon("pencil", .pencil)
+                    icon("stop", .stop)
+                    icon("archive", .archive)
+                    icon("expand", .expand)
+                    icon("camera", .camera)
+                    icon("photo", .photo)
+                    icon("receiptLarge", .receiptLarge)
+                    icon("medicine", .medicine)
+                    icon("medicineFill", .medicineFill)
+                    icon("receipt", .receipt)
+                    icon("receiptFill", .receiptFill)
+                    icon("calendar", .calendar)
+                    icon("calendarFill", .calendarFill)
+                    icon("dogs", .dogs)
+                    icon("vet", .vet)
+                    icon("food", .food)
+                    icon("insurance", .insurance)
+                    icon("accessory", .accessory)
+                    icon("vaccination", .vaccination)
+                    icon("parasite", .parasite)
+                    icon("grooming", .grooming)
+                    icon("other", .other)
+                    icon("tablet", .tablet)
+                    icon("capsule", .capsule)
+                    icon("drop", .drop)
+                    icon("syringe", .syringe)
+                    icon("jar", .jar)
+                }
+            }
+        }
+
+        private var medications: some View {
+            section("MedicationArt") {
+                LazyVGrid(columns: columns(3), spacing: AppSpacing.lg) {
+                    medication("tablet", .tablet)
+                    medication("capsule", .capsule)
+                    medication("drops", .drops)
+                    medication("syringe", .syringe)
+                    medication("jar", .jar)
+                }
+            }
+        }
+
+        private var dogFaces: some View {
+            VStack(alignment: .leading, spacing: AppSpacing.xxl) {
+                section("DogFace") {
+                    LazyVGrid(columns: columns(3), spacing: AppSpacing.lg) {
+                        ForEach(DogFace.allCases, id: \.self) { face in
+                            dogFace("\(face)", face, .selected, on: AppColor.tile)
+                        }
+                    }
+                }
+                section("DogFaceStyle") {
+                    LazyVGrid(columns: columns(3), spacing: AppSpacing.lg) {
+                        dogFace("selected", .floppy, .selected, on: AppColor.tile)
+                        dogFace("normal", .floppy, .normal, on: AppColor.card)
+                        dogFace("archived", .floppy, .archived, on: AppColor.inset)
                     }
                 }
             }
@@ -198,24 +283,47 @@
             }
         }
 
-        private func icon(_ name: String, _ size: CGFloat) -> some View {
+        /// The frame is the size the icon should have. The icon itself is not scaled.
+        private func icon(
+            _ name: String,
+            _ icon: AppIcon,
+            size: CGFloat = AppIconSize.xl
+        ) -> some View {
             VStack(spacing: AppSpacing.xs) {
-                Image(systemName: "pawprint.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: size, height: size)
+                Image(icon.resource).frame(width: size, height: size)
                 label(name)
             }
         }
 
-        private func tile(_ name: String, _ side: CGFloat, _ radius: CGFloat) -> some View {
+        private func medication(_ name: String, _ art: MedicationArt) -> some View {
+            tile(name, AppTileSize.lg, AppRadius.lg) {
+                Image(art.resource).accessibilityLabel(Text(art.name))
+            }
+        }
+
+        private func dogFace(
+            _ name: String,
+            _ face: DogFace,
+            _ style: DogFaceStyle,
+            on fill: some ShapeStyle
+        ) -> some View {
+            tile(name, AppTileSize.lg, AppRadius.lg, fill: fill) {
+                DogFaceView(face: face, style: style)
+            }
+        }
+
+        private func tile(
+            _ name: String,
+            _ side: CGFloat,
+            _ radius: CGFloat,
+            fill: some ShapeStyle = AppColor.tile,
+            @ViewBuilder content: () -> some View
+        ) -> some View {
             VStack(spacing: AppSpacing.xs) {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(AppColor.tile)
+                    .fill(fill)
                     .frame(width: side, height: side)
-                    .overlay {
-                        Image(systemName: "pawprint.fill").foregroundStyle(AppColor.onTile)
-                    }
+                    .overlay { content().foregroundStyle(AppColor.onTile) }
                 label(name)
             }
         }
