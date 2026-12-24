@@ -107,6 +107,15 @@
                         control("lg", AppControlSize.lg)
                     }
                 }
+                section("AppWidth") {
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        width("sm", AppWidth.sm)
+                        width("md", AppWidth.md)
+                        width("lg", AppWidth.lg)
+                        width("xl", AppWidth.xl)
+                        width("xxl", AppWidth.xxl)
+                    }
+                }
                 section("AppIconSize") {
                     HStack(alignment: .bottom, spacing: AppSpacing.xl) {
                         icon("sm", .checkSmall, size: AppIconSize.sm)
@@ -134,6 +143,12 @@
                         corner("md", AppRadius.md)
                         corner("lg", AppRadius.lg)
                         corner("xl", AppRadius.xl)
+                    }
+                }
+                section("AppOpacity") {
+                    HStack(spacing: AppSpacing.lg) {
+                        opacity("none", 1)
+                        opacity("pressed", AppOpacity.pressed)
                     }
                 }
             }
@@ -279,6 +294,23 @@
         private func control(_ name: String, _ height: CGFloat) -> some View {
             VStack(spacing: AppSpacing.xs) {
                 Capsule().fill(AppColor.primary).frame(height: height)
+                label(name)
+            }
+        }
+
+        private func width(_ name: String, _ width: CGFloat) -> some View {
+            HStack(spacing: AppSpacing.sm) {
+                AppColor.primary.frame(width: width, height: AppSpacing.md)
+                label(name)
+            }
+        }
+
+        private func opacity(_ name: String, _ opacity: Double) -> some View {
+            VStack(spacing: AppSpacing.xs) {
+                Circle()
+                    .fill(AppColor.primary)
+                    .frame(width: AppControlSize.sm, height: AppControlSize.sm)
+                    .opacity(opacity)
                 label(name)
             }
         }

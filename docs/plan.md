@@ -26,26 +26,45 @@ The architecture is described in `docs/agents/architecture-principles.md`. The a
 - **Languages:** Swedish and English, using a String Catalog from step 1.
 - **Structure:** one app target and one local package, `AppCore`, with the modules `AppDomain` (app models, protocols, calculations) and `AppData` (SwiftData and system services).
 - **UI:** SwiftUI. Each screen has a Route, a stateless Screen and, when it needs one, a ViewModel. The design is called Porslin and is described under [Design](#design).
-- **Navigation:** four tabs: Medication, Expenses, Calendar and Dogs. Medication has two modes, Today and All medications.
+- **Navigation:** four tabs: Medication, Expenses, Calendar and Dogs. Medication has two modes, Today and All medications. The app opens in the first tab that is built: Dogs in 1.2, Expenses from 1.3 and Medication from 3.2. If there is no active dog, it opens in Dogs.
+- **No active dog:** the button in Expenses, Medication and Calendar is New dog. Without any dog, all three show an empty screen. If all dogs are archived, Expenses still shows their history, and Medication and Calendar show an empty screen.
+- **Filter:** each tab has its own dog filter. It is reset to all dogs when the app starts. After saving in a sheet, the list shows the saved item: its month, and its dog if a dog was filtered on.
 - **Data flow:** ViewModels read and write through repository protocols. SwiftData is never visible outside `AppData`, so `@Query` is not used.
 - **Logic:** totals and dose schedules live in `AppDomain`, separate from views and storage, and are tested with Swift Testing.
 - **Money:** `Decimal`, never `Double`. All amounts are in Swedish kronor (SEK), whatever the device's region is.
-- **Several dogs:** the user can add several dogs. All dogs are shown from the start, and the user can filter on one dog. The dog is chosen in a list that works for any number of dogs, with a search field when the list is long.
-- **Archived dogs:** a dog is archived instead of deleted. It gives no reminders and is hidden, except that it is shown dimmed at the end of the dog picker. Its history is kept and it can be restored.
+- **Several dogs:** the user can add several dogs. All dogs are shown from the start in Medication, Expenses and Calendar, and the user can filter on one dog. The rows then say which dog they belong to. A shortcut from Dogs opens the screen filtered on that dog. The dog is chosen in a list that works for any number of dogs, with a search field when the list is long.
+- **Archived dogs:** a dog is archived instead of deleted. It gives no reminders and is hidden, except that it is shown dimmed at the end of the dog picker in Dogs and Expenses. It cannot be chosen in the sheets, Medication or Calendar. Its expenses still count in "All dogs", so that old totals do not change. Its history is kept and it can be restored. The only dog can also be archived.
+- **Preselected in the sheets:** the dog that is filtered on, unless it is archived, or the only active dog. Otherwise the user chooses. When editing, the item keeps its own dog, even if it is archived. The category of an expense or event, and the amount and unit of a dose, are never preselected.
 - **CloudKit-ready storage:** every attribute has a default or is optional, every relationship is optional, and nothing uses `@Attribute(.unique)`.
 - **Receipt photos:** stored with `@Attribute(.externalStorage)` and loaded separately from the expense.
 
 ### Design
 
-The design file, "MediDog – designalternativ", has the tabs Porslin (light), Porslin mörkt (dark), Tema (theme) and Komponenter (components). The theme is built first, then the components and last the screens.
+The design is [MediDog – designalternativ](https://claude.ai/artifact/YEy2d51NqDmWMDoSXVNn1t). Read these files in it:
 
-- **Components:** each box in the Komponenter tab becomes its own file, named after the name in the corner of the box. A component may contain other components, but things that only stand next to each other are put together in the screen. A dashed box is a place where the screen adds content, with `@ViewBuilder`. Each box says what the component takes in, which theme values it uses and how it behaves. If the picture and the text differ, the text applies.
+- `project/Tema-*.dc.html`: the theme
+- `project/Komp-*.dc.html`: one box per component
+- `project/Porslin-*.dc.html`: the screens in light mode
+- `project/Mork-*.dc.html`: the screens in dark mode
+
+Ignore the tab "Alla alternativ", which holds older ideas.
+
+The theme is built first, then one screen at a time, together with the components it needs. For each screen:
+
+1. List the components it consists of, which ones exist and which ones are new. Wait for approval.
+2. Read the whole box for each new component, but build only what the screen needs.
+3. Never draw something in the screen that exists as a component.
+
+- **Components:** each box becomes its own file, named after the name in the corner of the box. The box shows how the component looks in every state and which theme values it uses. Parameters, types and technical solutions are decided in the code. If the picture and the text differ, the text applies. A component may contain other components, but things that only stand next to each other are put together in the screen. A dashed box is a place where the screen adds content.
+- **Parts that are not built yet:** all four tabs are shown from the start. A tab that is not built yet opens an empty screen with its title and a short text. Shortcuts to it are dimmed and cannot be tapped. This applies to every tab, shortcut and mode that a later substep builds, even if the design shows it as active. In 3.2, Medication opens in All medications, and the mode Today shows the empty screen.
+- **Empty sheets:** the sheets are drawn filled in as examples. The files `Porslin-Tomt-ark-*` show what they look like before the user has filled in anything.
 - **Shared components:** for example one dropdown for all menus, one sheet for all forms, an amount that can be typed or changed with minus and plus, an interval where the user only picks from ready-made values, the pair button for previous and next, and wheels for date and time. A wheel fills the width it is given, and the buttons next to it are added in the screen.
-- **Theme:** all values are in the Tema tab: `AppColor`, `AppShadow`, `AppSpacing`, `AppControlSize`, `AppWidth`, `AppIconSize`, `AppTileSize`, `AppRadius` and `AppFont`. Every color and shadow has one value for light mode and one for dark mode. Components and screens never use their own colors, shadows or numbers.
+- **Theme:** all values are in the Tema tab: `AppColor`, `AppShadow`, `AppSpacing`, `AppControlSize`, `AppWidth`, `AppIconSize`, `AppTileSize`, `AppRadius`, `AppOpacity` and `AppFont`. Every color and shadow has one value for light mode and one for dark mode. Components and screens never use their own colors, shadows or numbers.
 - **Icons and images:** all icons are custom drawings, added to Assets as SVG files and accessed with `AppIcon`. SF Symbols are not used. The medicine images and dog faces are also in Assets. Everything is drawn in the Tema tab, under Ikoner och bilder.
 - **Corners:** `RoundedRectangle` with `style: .continuous`. A surface that lies 8 inside another one gets the next smaller radius. Round ends use `Capsule()` and round buttons `Circle()`, without a value of their own.
 - **Text:** the font is Archivo, and its files are included in the app. Regular is used for running text, medium for values and buttons, and semibold for what is selected or wrong. All styles use `relativeTo`, so that the text follows the text size in iOS. The heights in `AppControlSize` are therefore minimum heights.
 - **On/off:** iOS's own `Toggle`.
+- **Buttons that cannot be tapped:** an `AppButton` with a surface loses its fill and shadow and gets only an outline in `AppColor.line`, with the text in `AppColor.textMuted`. No button that can be tapped has an outline. This replaces what the design shows in the box Knapp and in the screens, where such a button looks like Nedsänkt. That style is also used for buttons that can be tapped, so the two were easy to mix up. `IconButton` and `PairButton` follow their boxes.
 
 | Theme type | Used for | Values |
 | --- | --- | --- |
@@ -56,8 +75,25 @@ The design file, "MediDog – designalternativ", has the tabs Porslin (light), P
 | `AppTileSize` | Dark tiles | `sm` 40, `md` 64, `lg` 104 |
 | `AppRadius` | Corners | `sm` 12, `md` 20, `lg` 28, `xl` 36 |
 | `AppFont` | Text | `caption` 13 and `body` 16 in normal width, `title` 20 in width 112 and medium weight, `heading` 26 and `display` 36 in width 125 |
+| `AppOpacity` | What the user taps, while pressed | `pressed` 0.6 |
 
 Sizes that are calculated, such as the height of a wheel, are described in the Tema tab.
+
+| Substep | Screens in the design | New components |
+| --- | --- | --- |
+| Before 1.2 (done) | - | `AppButton`, `IconButton`, `PairButton` |
+| 1.2 | `Porslin-Hundar`, `Porslin-Tom-hundar`, `Porslin-Ej-byggd`, `Porslin-Ej-byggd-medicin`, `Porslin-Ej-byggd-utgifter`, `Porslin-Ej-byggd-hundar`, `Porslin-Lage-hundval` | `TopCard`, `DropdownField`, `DropdownMenu`, `HeadlineValue`, `InfoBar`, `EmptyMessage`, `DogCard`, `DogImage`, `DarkTile`, `InsetPanel`, `ListRow`, `ActionBar`, `TabBar` |
+| 1.2 | `Porslin-Ny-hund`, `Porslin-Tomt-ark-hund`, `Porslin-Andra-hund` | `BottomSheet`, `TextInput`, `AmountField`, `WheelPicker`, `FieldHeader`, `InlineError` |
+| 1.3 | `Porslin-Utgifter`, `Porslin-Utgifter-en-hund`, `Porslin-Ny-utgift`, `Porslin-Ingen-hund-utgifter`, `Porslin-Arkiv-utgifter`, `Porslin-Tomt-ark-utgift`, `Porslin-Utgift-datum`, `Porslin-Lage-kategori`, `Porslin-Detalj-utgift`, `Porslin-Andra-utgift`, `Porslin-Andra-tabort` | `MoneyField`, `ConfirmDialog` |
+| 1.4 | `Porslin-Utgifter` | `CategoryBars` |
+| 2.1 | `Porslin-Ny-utgift`, `Porslin-Andra-utgift`, `Porslin-Detalj-utgift`, `Porslin-Detalj-utan`, `Porslin-Detalj-kvitto` | `ReceiptField`, `ReceiptPreview`, `ReceiptViewer` |
+| 2.2 | `Porslin-Fraga-kamera` | - |
+| 2.3 | `Porslin-Fraga-fel` | - |
+| 3.2 | `Porslin-Mediciner`, `Porslin-Tom-mediciner`, `Porslin-Ingen-hund-medicin`, `Porslin-Arkiv-medicin`, `Porslin-Ej-byggd-idag`, `Porslin-Ny-medicin`, `Porslin-Tomt-ark-medicin`, `Porslin-Lage-tid`, `Porslin-Lage-slutdatum`, `Porslin-Andra-medicin` | `SegmentedSwitch`, `MedicationImage`, `InstructionPanel`, `PeriodField` |
+| 3.3 | `Porslin-Idag`, `Porslin-Idag-samtidigt`, `Porslin-Idag-igar`, `Porslin-Tom-idag` | `DayDial`, `NoticeRow` |
+| 3.5 | `Porslin-Fraga-notiser`, `Porslin-Notiser-av` | - |
+| 5.2 | `Porslin-Kommande`, `Porslin-Ingen-hund-kalender`, `Porslin-Ny-handelse`, `Porslin-Tomt-ark-handelse`, `Porslin-Lage-handelsetyp`, `Porslin-Lage-upprepning`, `Porslin-Andra-handelse`, `Porslin-Andra-fraga` | `MonthCalendar`, `IntervalPicker` |
+| 5.3 | `Porslin-Notiser-av-kalender` | - |
 
 ### Data model
 
@@ -68,9 +104,10 @@ Each expense, medication and event belongs to a dog, and each dose log belongs t
 | `Dog` | name, birth date (optional), weight (optional), face, archived date | Step 1 |
 | `Expense` | amount, category, date, note | Step 1 |
 | `Expense` | receipt photo (only in `ExpenseEntity`) | Step 2 |
-| `Medication` | name, dose amount, dose unit, instructions, start date, end date (optional), times of day, reminder | Step 3 |
+| `Expense` | event and occurrence date (optional), for insurance payments | Step 5 |
+| `Medication` | name, dose amount, dose unit, instructions, start date, end date (optional), ended date (optional), times of day (each with its own counted from), pauses, reminder | Step 3 |
 | `DoseLog` | planned time, status (given or skipped), logged time | Step 3 |
-| `Event` | type, date, has time, note (optional), amount, recurrence, recurrence end, skipped dates, reminder | Step 5 |
+| `Event` | type, date, has time, note (optional), amount, recurrence, recurrence end, skipped dates, completed dates, reminder | Step 5 |
 
 All new fields are optional or have a default value, as CloudKit requires. The field names below are suggestions.
 
@@ -84,15 +121,21 @@ All new fields are optional or have a default value, as CloudKit requires. The f
   - The dose is `doseAmount` (`Decimal`) and `doseUnit` (tablet, capsule, drop, ml or dose).
   - `reminder` is none, at the time, or 10 or 30 minutes before.
   - Without an end date, the medication continues until further notice.
+  - `endedDate` is set when the user ends the medication, and cleared by undo. The end date is never overwritten. Undo is shown until the end date has passed.
+  - `countedFrom` is stored for each time, not for the medication. It is set to now when the time is added. When the times change, unchanged times keep theirs. A removed or changed time disappears, but its doses that are already missed stay until the end of the next day.
+  - Doses planned before `countedFrom`, or before the start date, are never shown unless they are logged.
+  - Doses planned while the medication was ended or its dog was archived are not counted. All other doses are the same after undo or restore as before, so a mistake can be undone without losing a missed dose. This requires that the start and end of each such pause are stored.
   - The image has no field of its own. It follows `doseUnit`: tablet, capsule, dropper bottle (drop), dosing syringe (ml) or a neutral medicine jar (dose).
 - **`Event`**
   - The types are vet visit, vaccination, parasite protection, care, insurance and other.
   - `amount` is a `Decimal`, used for insurance. `hasTime` says whether the time in `date` has been chosen.
   - `recurrence` is stored as a number and a unit, such as 3 and week. Empty means never.
   - `recurrenceEnd` and `skippedDates` make it possible to change or delete a single occurrence, or all upcoming ones.
-  - `reminder` is none, at the time (the same day if there is no time), 1 hour before (only if there is a time), 1 day before or 1 week before.
+  - `completedDates` holds the occurrences that are marked as done or paid. A completed occurrence cannot be edited until it is undone.
+  - Changing or deleting all upcoming occurrences leaves the completed ones, and their link to an expense, as they are. Occurrences that are not completed get the new values. Those that lie before the last completed one keep their dates, and the new recurrence starts after it, so that a completed occurrence never appears twice.
+  - `reminder` is none, at the time (the same day if there is no time), 1 hour before (only if there is a time), 1 day before or 1 week before. Without a time, the reminder comes at 09:00.
 
-Only handled doses are stored. Upcoming and missed doses are calculated from the schedule, so changing it leaves no outdated records.
+Only handled doses are stored. Upcoming and missed doses are calculated from the schedule, so changing it leaves no outdated records. A dose is missed one hour after its time, but at midnight at the latest. Yesterday's missed doses are shown until the end of the next day. A medication that is ended, or whose dog is archived, shows no missed or upcoming doses.
 
 ## Steps
 
@@ -105,9 +148,9 @@ A dash (-) means that nothing is needed in that column.
 | Substep | Logic | UI | Tests |
 | --- | --- | --- | --- |
 | 1.1 Project setup (done) | Xcode project, Git repository, `AppCore` package with the `Database` actor, String Catalog, shared scheme that runs all tests | - | A write reaches an active observation; a failed write changes nothing |
-| 1.2 Dog profiles | `Dog` model, entity, repository and first schema; create, update, archive and restore; store the weight; the birth date is optional | Dog list and profile view, with shortcuts to expenses and later to medications and the next event; one sheet to add and edit a dog, with image, name, weight and birth date; the image is one of six drawn faces, browsed with the pair button; dog picker with search, where archived dogs are shown dimmed at the end | Dog is saved, updated, archived and restored; archiving the dog that is filtered on shows all dogs; weight above zero, with comma and period; a birth date in the future is rejected; a dog without a birth date can be saved |
-| 1.3 Manage expenses | `Expense` model, the six categories and repository; create, update and delete; validate the amount; the bars only show categories that have expenses in the period | Expense list, swipe to delete; one sheet to add and edit, where category and dog are chosen in dropdowns and the dog can be changed; tapping an expense opens a detail view, which opens the same sheet to edit or delete it | Create, update and delete; invalid amounts are rejected; a category is required |
-| 1.4 Totals | Sum per dog, month and category with `Decimal` | Summary with a month picker | Totals, several dogs, month boundaries, decimal amounts, empty months |
+| 1.2 Dog profiles | `Dog` model, entity, repository and first schema; create, update, archive and restore; store the weight; the birth date is optional | Dog list and profile view, with shortcuts to expenses, medications and the next event; an empty screen when there is no dog; one sheet to add and edit a dog, with image, name, weight and birth date; the image is one of six drawn faces, browsed with the pair button; dog picker with search, where archived dogs are shown dimmed at the end | Dog is saved, updated, archived and restored; archiving the dog that is filtered on shows all dogs; the only dog can be archived and restored; without an active dog the app opens in Dogs; weight above zero and at most 150, with comma and period; a birth date in the future is rejected; a dog without a birth date can be saved |
+| 1.3 Manage expenses | `Expense` model, the six categories and repository; create, update and delete; validate the amount | Expense list for one month, with a month picker; one sheet to add and edit, where category and dog are chosen in dropdowns and the dog can be changed; tapping an expense opens a detail view, which opens the same sheet to edit or delete it; the date is changed one day at a time or with a wheel; everything about receipts is left out until 2.1, also in the detail view and the list | Create, update and delete; invalid amounts are rejected; a category and a dog are required; an archived dog is never preselected; an expense for an archived dog can be edited; a date in the future cannot be chosen |
+| 1.4 Totals | Sum per dog, month and category with `Decimal` | Total for the month and one bar per category that has expenses in the month | Totals, several dogs, archived dogs, month boundaries, decimal amounts, empty months |
 
 **Done when:** expenses survive a restart, totals are correct and all tests pass.
 
@@ -117,7 +160,7 @@ A dash (-) means that nothing is needed in that column.
 
 | Substep | Logic | UI | Tests |
 | --- | --- | --- | --- |
-| 2.1 Receipt photos | Add the photo to `ExpenseEntity`; compress and store the image; set `updatedAt` when the photo changes; remove it with the expense | Camera and photo picker in the sheet for a new expense; thumbnail; the receipt is shown large in the expense's detail view and in full screen with zoom; if it is missing, it can be added there; reload the photo when `updatedAt` changes | Image is saved, replaced and removed; replacing it changes `updatedAt` |
+| 2.1 Receipt photos | Add the photo to `ExpenseEntity`; compress and store the image; set `updatedAt` when the photo changes; remove it with the expense | Camera and photo picker in the sheet for a new expense; a thumbnail of the receipt replaces the icon in the sheet; the receipt is shown large in the expense's detail view and in full screen with zoom; if it is missing, it can be added there; reload the photo when `updatedAt` changes | Image is saved, replaced and removed; replacing it changes `updatedAt` |
 | 2.2 Camera access | Read the permission status | Explanation with a link to Settings when access is denied | Each permission status gives the right state |
 | 2.3 Empty states and errors | Map errors to messages the user can act on | Empty states and error messages in both languages | Each error gives the right message |
 | 2.4 Local formats | Parse and format amounts and dates by locale, with SEK as the currency | Localized amounts and dates in lists and forms | Swedish and English formats, comma and period as decimal separator, SEK in every region |
@@ -133,10 +176,10 @@ The app records the vet's instructions. It never suggests a dose.
 | Substep | Logic | UI | Tests |
 | --- | --- | --- | --- |
 | 3.1 Dose schedule | `Medication` and `DoseLog` models and repository; dose as amount and unit; medication without an end date; calculate upcoming and missed doses | - | Changed schedules, end dates, midnight, daylight saving time; half and quarter tablets; schedule without an end date |
-| 3.2 Manage medications | Create, update and end a medication; validate dates and times; require amount and unit, with nothing preselected so that the app never suggests a dose; the amount can be typed with up to three decimals, and minus and plus change it in steps of 0.25 for tablets, 0.1 for ml and 1 for capsules, drops and doses; changing the unit clears the amount | The list is the mode All medications in the Medication tab and shows the details, with instructions, in the same view; the dose is changed with minus and plus, held down to change faster with `buttonRepeatBehavior(.enabled)`, or typed in the field; one sheet to add a medication, with several times per day chosen with wheels in steps of five minutes; the pen opens the same sheet to edit; medications are only added here, not as events | Validation; ending a medication keeps its history; amount above zero; the steps give exact values; comma and period work; the same time twice is rejected and times are sorted; an end date before the start is rejected |
-| 3.3 Log doses | Mark a dose as given or skipped; undo | The mode Today in the Medication tab, with upcoming, given, skipped and missed doses: a clock face with the day's doses and one selected dose at a time; the image next to it follows the medication's unit, and the same images are small icons in All medications; filter per dog | Status changes, undo, no double logging; the filter shows the right doses |
+| 3.2 Manage medications | Create, update and end a medication; validate dates and times; require amount and unit, with nothing preselected so that the app never suggests a dose; the amount can be typed with up to three decimals, and minus and plus change it in steps of 0.25 for tablets, 0.1 for ml and 1 for capsules, drops and doses; changing the unit clears the amount | The list is the mode All medications in the Medication tab and shows the details, with instructions, in the same view; the dose is changed with minus and plus, held down to change faster with `buttonRepeatBehavior(.enabled)`, or typed in the field; one sheet to add a medication, with several times per day chosen with wheels in steps of five minutes; the pen opens the same sheet to edit; an empty screen when there is no medication; the shortcut in Dogs shows how many are ongoing, and the number of doses left is added in 3.3; medications are only added here, not as events | Validation; ending a medication keeps its history and can be undone; a medication whose end date has passed cannot be edited; amount above zero; the steps give exact values; comma and period work; the same time twice is rejected and times are sorted; an end date before the start, or before today, is rejected; undo restores the original end date |
+| 3.3 Log doses | Mark a dose as given or skipped; undo | The mode Today in the Medication tab, with upcoming, given, skipped and missed doses: a clock face with the day's doses and one selected dose at a time; the image next to it follows the medication's unit, and the same images are small icons in All medications; doses less than one hour apart share one mark with their number; yesterday's missed doses are shown in the notice row, not on the clock face; an empty screen when there are no doses today, but if a dose from yesterday was missed the clock face is shown without marks and with that dose selected; without any medication, Today shows the same empty screen as All medications; filter per dog | Status changes, undo, no double logging; a dose is missed after one hour, or at midnight; every dose is visible from the start of its day to the end of the next, without gaps; a new medication gives no missed doses, also with a start date in the past; changing one time keeps the missed doses of the others; ending and undoing directly, or archiving and restoring directly, changes nothing; doses planned during a longer pause are not missed; doses at the same time are all reachable; the filter shows the right doses |
 | 3.4 Reminders | Notification service behind a protocol; schedule local notifications; update them when a schedule changes, a dose is logged or a dog is archived or restored; schedule the nearest first to stay within iOS's limit of 64; follow the reminder chosen for each medication | - | Correct times, updates after changes, none for archived dogs, never more than 64; right time for 10 and 30 minutes before; no notification when the reminder is off |
-| 3.5 Notification access | Request permission and read its status | Prompt with a reason, and a notice when notifications are off | Each permission status gives the right state |
+| 3.5 Notification access | Request permission and read its status | Prompt with a reason the first time a medication with a reminder is saved, and a notice in Medication when notifications are off; Turn on asks for permission if iOS has not asked yet, and otherwise opens Settings | Each permission status gives the right state, also after "Not now"; checked on a real device |
 
 **Done when:** reminders arrive on a real device, and a missed dose is clearly shown.
 
@@ -162,9 +205,9 @@ The README covers screenshots, key decisions and what was left out.
 | Substep | Logic | UI | Tests |
 | --- | --- | --- | --- |
 | 5.1 Event schedule | `Event` model and repository, with optional recurrence every day, week, month or year, or a custom interval such as every fifth week; a single occurrence can differ from the series; calculate the next date | - | Recurrence, month ends, leap years; custom intervals, also across month ends and leap years; a changed occurrence does not affect the others |
-| 5.2 Manage events | Create, update, delete and complete events; six types; an amount is required for insurance | The Calendar tab: a month calendar to browse at the top and a list of upcoming events below it; recurring events are shown in every month; one sheet to add and edit, where the fields follow the type, such as time for visits and amount for insurance; for a recurring event the app asks whether a change applies only to this one or also to all upcoming ones | Sorting; completing a recurring event gives the next date; the right fields are required for each type; filter per dog |
-| 5.3 Event reminders | Share the notification limit with medications, with doses first; events that recur every day also count toward the limit of 64 | Five reminder choices in the event form; 1 hour before is only shown when the event has a time | Combined limit and priority; daily events do not push out doses |
-| 5.4 Insurance payments | Create an expense when a payment is marked as paid; the amount comes from the event and the category is insurance | "Mark as paid" action with confirmation | One payment creates exactly one expense, with the right amount, dog and category |
+| 5.2 Manage events | Create, update, delete and complete events; six types; an amount is required for insurance; a new event cannot be in the past, but an event that has passed keeps its date when it is edited; an event that has passed without being completed stays in its month, marked as not done | The Calendar tab: a month calendar to browse at the top and a list of upcoming events below it; recurring events are shown in every month; one sheet to add and edit, where the fields follow the type, such as time for visits and amount for insurance; for a recurring event the app asks whether a change applies only to this one or also to all upcoming ones | Sorting; completing a recurring event gives the next date; changing or deleting all upcoming occurrences keeps the completed ones, gives no duplicates and leaves the expenses unchanged; completing can be undone; the right fields are required for each type; filter per dog |
+| 5.3 Event reminders | Share the notification limit with medications, with doses first; events that recur every day also count toward the limit of 64 | Five reminder choices in the event form; 1 hour before is only shown when the event has a time; the same prompt the first time an event with a reminder is saved, if the user has not seen it, and the same notice above the list in Calendar | Combined limit and priority; an event without a time gives its reminder at 09:00; a reminder whose time has passed is not scheduled; daily events do not push out doses |
+| 5.4 Insurance payments | Create an expense when a payment is marked as paid; the amount comes from the event and the category is insurance; the expense stores the event and the occurrence; undoing the payment deletes that expense, also if it has been edited | "Mark as paid" action with confirmation | One payment creates exactly one expense, with the right amount, dog and category; undoing it leaves none; undo works even if the user has already deleted the expense; other expenses are never deleted |
 
 **Done when:** recurring events produce the right next date, and all tests pass.
 

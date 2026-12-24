@@ -77,6 +77,23 @@ struct TextInputTests {
         #expect(height(of: field(error: "Required", showsError: true)) > valid)
     }
 
+    // MARK: Drawing
+
+    @Test(arguments: ColorScheme.allCases)
+    func onlyAShownErrorGlowsAroundTheField(colorScheme: ColorScheme) throws {
+        #expect(try !glows(field(), colorScheme: colorScheme))
+        #expect(try !glows(field(error: "Required"), colorScheme: colorScheme))
+        #expect(try glows(field(error: "Required", showsError: true), colorScheme: colorScheme))
+    }
+
+    /// Looks along the left edge, right outside the field. The text of the error is inside it.
+    private func glows(_ field: TextInput, colorScheme: ColorScheme) throws -> Bool {
+        let view = try RenderedView(field, colorScheme: colorScheme)
+        return stride(from: 0, to: view.size.height, by: 1).contains { y in
+            view.pixel(x: -2, y: y).isReddish
+        }
+    }
+
     private func field(
         error: String? = nil,
         showsError: Bool = false,
