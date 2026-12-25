@@ -34,7 +34,7 @@ struct ExpenseRepositoryTests {
         var updates = await repository.observeExpenses().makeAsyncIterator()
         #expect(try await updates.next() == [])
 
-        try await repository.addExpense(details)
+        try await repository.addExpense(details, receipt: nil)
 
         let expenses = try #require(try await updates.next())
         #expect(expenses.map(\.details) == [details])
@@ -47,7 +47,7 @@ struct ExpenseRepositoryTests {
         var details = details(dogIDs: [try await addDog("Bella")])
         details.category = category
 
-        try await repository.addExpense(details)
+        try await repository.addExpense(details, receipt: nil)
 
         #expect(try await expenses().map(\.details.category) == [category])
     }
@@ -63,7 +63,7 @@ struct ExpenseRepositoryTests {
         let changed = ExpenseDetails(
             amount: 95, category: .vet, dogIDs: [otherDogID],
             date: CalendarDay(year: 2026, month: 11, day: 30))
-        try await repository.updateExpense(id: expense.id, details: changed)
+        try await repository.updateExpense(id: expense.id, details: changed, receipt: .keep)
 
         let updated = try #require(try await updates.next()?.first)
         #expect(updated.id == expense.id)
@@ -76,7 +76,7 @@ struct ExpenseRepositoryTests {
     @Test func onlyTheDeletedExpenseDisappears() async throws {
         let dogID = try await addDog("Bella")
         let first = try await addExpense(dogIDs: [dogID])
-        try await repository.addExpense(details(dogIDs: [dogID]))
+        try await repository.addExpense(details(dogIDs: [dogID]), receipt: nil)
         var updates = await repository.observeExpenses().makeAsyncIterator()
         #expect(try await updates.next()?.count == 2)
 
@@ -95,7 +95,7 @@ struct ExpenseRepositoryTests {
         let molly = try await addDog("Molly")
 
         let expense = try await addExpense(dogIDs: [bella, sigge])
-        try await repository.addExpense(details(dogIDs: [sigge, molly]))
+        try await repository.addExpense(details(dogIDs: [sigge, molly]), receipt: nil)
 
         #expect(expense.details.dogIDs == [bella, sigge])
         #expect(
@@ -107,10 +107,11 @@ struct ExpenseRepositoryTests {
         let sigge = try await addDog("Sigge")
         let expense = try await addExpense(dogIDs: [bella])
         let other = details(dogIDs: [bella, sigge])
-        try await repository.addExpense(other)
+        try await repository.addExpense(other, receipt: nil)
 
         for dogIDs: Set<UUID> in [[bella, sigge], [sigge], [bella]] {
-            try await repository.updateExpense(id: expense.id, details: details(dogIDs: dogIDs))
+            try await repository.updateExpense(
+                id: expense.id, details: details(dogIDs: dogIDs), receipt: .keep)
 
             #expect(try await repository.expense(id: expense.id)?.details.dogIDs == dogIDs)
         }
@@ -138,7 +139,7 @@ struct ExpenseRepositoryTests {
         #expect(try await expenses() == [expense])
         var changed = expense.details
         changed.note = "Changed"
-        try await repository.updateExpense(id: expense.id, details: changed)
+        try await repository.updateExpense(id: expense.id, details: changed, receipt: .keep)
         #expect(try await expenses().map(\.details) == [changed])
     }
 
@@ -146,10 +147,11 @@ struct ExpenseRepositoryTests {
         let expense = try await addExpense(dogIDs: [try await addDog("Bella")])
 
         await #expect(throws: DataError.saveFailed) {
-            try await repository.addExpense(details(dogIDs: [UUID()]))
+            try await repository.addExpense(details(dogIDs: [UUID()]), receipt: nil)
         }
         await #expect(throws: DataError.saveFailed) {
-            try await repository.updateExpense(id: expense.id, details: details(dogIDs: [UUID()]))
+            try await repository.updateExpense(
+                id: expense.id, details: details(dogIDs: [UUID()]), receipt: .keep)
         }
 
         #expect(try await expenses() == [expense])
@@ -161,10 +163,11 @@ struct ExpenseRepositoryTests {
 
         for dogIDs: Set<UUID> in [[dogID, UUID()], []] {
             await #expect(throws: DataError.saveFailed) {
-                try await repository.addExpense(details(dogIDs: dogIDs))
+                try await repository.addExpense(details(dogIDs: dogIDs), receipt: nil)
             }
             await #expect(throws: DataError.saveFailed) {
-                try await repository.updateExpense(id: expense.id, details: details(dogIDs: dogIDs))
+                try await repository.updateExpense(
+                    id: expense.id, details: details(dogIDs: dogIDs), receipt: .keep)
             }
         }
 
@@ -176,10 +179,102 @@ struct ExpenseRepositoryTests {
         let expense = try await addExpense(dogIDs: [dogID])
 
         await #expect(throws: DataError.saveFailed) {
-            try await repository.updateExpense(id: UUID(), details: details(dogIDs: [dogID]))
+            try await repository.updateExpense(
+                id: UUID(), details: details(dogIDs: [dogID]), receipt: .keep)
         }
 
         #expect(try await expenses() == [expense])
+    }
+
+    // MARK: Receipts
+
+    private static let photo = Data("Photo".utf8)
+    private static let otherPhoto = Data("Another photo".utf8)
+
+    @Test func aReceiptIsSavedWithTheExpense() async throws {
+        let dogID = try await addDog("Bella")
+        try await repository.addExpense(details(dogIDs: [dogID]), receipt: nil)
+        let without = try #require(try await expenses().first)
+
+        try await repository.addExpense(details(dogIDs: [dogID]), receipt: Self.photo)
+
+        let with = try #require(try await expenses().first { $0.id != without.id })
+        #expect(with.hasReceipt)
+        #expect(try await repository.expense(id: with.id) == with)
+        #expect(try await repository.receiptPhoto(expenseID: with.id) == Self.photo)
+        #expect(!without.hasReceipt)
+        #expect(try await expenses().contains(without))
+        #expect(try await repository.expense(id: without.id) == without)
+        #expect(try await repository.receiptPhoto(expenseID: without.id) == nil)
+    }
+
+    @Test func aReceiptThatIsAddedLaterReachesAnActiveObservation() async throws {
+        let expense = try await addExpense(dogIDs: [try await addDog("Bella")])
+        var updates = await repository.observeExpenses().makeAsyncIterator()
+        #expect(try await updates.next() == [expense])
+        clock.advance()
+
+        try await repository.updateExpense(
+            id: expense.id, details: expense.details, receipt: .replace(Self.photo))
+
+        var expected = expense
+        expected.hasReceipt = true
+        expected.updatedAt = clock.now
+        #expect(expected.updatedAt != expense.updatedAt)
+        #expect(try await updates.next() == [expected])
+        #expect(try await repository.receiptPhoto(expenseID: expense.id) == Self.photo)
+    }
+
+    /// The photo is loaded again when `updatedAt` changes.
+    @Test(
+        arguments: [
+            (.replace(otherPhoto), otherPhoto),
+            (.remove, nil),
+            (.keep, photo),
+        ] as [(ReceiptChange, Data?)]
+    )
+    func aReceiptCanBeChanged(change: ReceiptChange, expected: Data?) async throws {
+        let expense = try await addExpense(
+            dogIDs: [try await addDog("Bella")], receipt: Self.photo)
+        var updates = await repository.observeExpenses().makeAsyncIterator()
+        #expect(try await updates.next()?.first?.hasReceipt == true)
+        var changed = expense.details
+        changed.note = "Changed"
+        clock.advance()
+
+        try await repository.updateExpense(id: expense.id, details: changed, receipt: change)
+
+        let updated = try #require(try await updates.next()?.first)
+        #expect(updated.details == changed)
+        #expect(updated.hasReceipt == (expected != nil))
+        #expect(updated.updatedAt == clock.now)
+        #expect(updated.updatedAt != expense.updatedAt)
+        #expect(try await repository.receiptPhoto(expenseID: expense.id) == expected)
+    }
+
+    @Test func aFailedChangeKeepsTheReceipt() async throws {
+        let expense = try await addExpense(
+            dogIDs: [try await addDog("Bella")], receipt: Self.photo)
+
+        for receipt in [ReceiptChange.remove, .replace(Self.otherPhoto)] {
+            await #expect(throws: DataError.saveFailed) {
+                try await repository.updateExpense(
+                    id: expense.id, details: details(dogIDs: [UUID()]), receipt: receipt)
+            }
+        }
+
+        #expect(try await expenses() == [expense])
+        #expect(try await repository.receiptPhoto(expenseID: expense.id) == Self.photo)
+    }
+
+    @Test func aReceiptIsDeletedWithItsExpense() async throws {
+        let expense = try await addExpense(
+            dogIDs: [try await addDog("Bella")], receipt: Self.photo)
+        #expect(try await repository.receiptPhoto(expenseID: expense.id) != nil)
+
+        try await repository.deleteExpense(id: expense.id)
+
+        #expect(try await repository.receiptPhoto(expenseID: expense.id) == nil)
     }
 
     private func details(dogIDs: Set<UUID>) -> ExpenseDetails {
@@ -197,8 +292,8 @@ struct ExpenseRepositoryTests {
         return try #require(try await dogs().first { $0.details.name == name }).id
     }
 
-    private func addExpense(dogIDs: Set<UUID>) async throws -> Expense {
-        try await repository.addExpense(details(dogIDs: dogIDs))
+    private func addExpense(dogIDs: Set<UUID>, receipt: Data? = nil) async throws -> Expense {
+        try await repository.addExpense(details(dogIDs: dogIDs), receipt: receipt)
         return try #require(try await expenses().first)
     }
 

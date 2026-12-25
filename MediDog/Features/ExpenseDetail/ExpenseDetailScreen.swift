@@ -18,6 +18,7 @@ struct ExpenseDetailContent: Equatable {
     var details: ExpenseDetails
     /// All dogs, in the order they are shown.
     var dogs: [Dog]
+    var receipt = ExpenseReceipt.missing
 
     /// The dogs that the expense is for, in the order they are shown.
     var expenseDogs: [Dog] { dogs.filter { details.dogIDs.contains($0.id) } }
@@ -40,8 +41,19 @@ struct ExpenseDetailContent: Equatable {
     }
 }
 
+/// The receipt is loaded after the rest of the expense, since a photo is large.
+enum ExpenseReceipt: Equatable {
+    case missing
+    case loading
+    case photo(Data)
+    /// There is a photo, but it could not be read.
+    case failed
+}
+
 struct ExpenseDetailScreen: View {
     let state: ExpenseDetailState
+    let onOpenReceipt: () -> Void
+    let onRetryReceipt: () -> Void
     let onEdit: () -> Void
     let onRetry: () -> Void
 
@@ -77,6 +89,11 @@ struct ExpenseDetailScreen: View {
                         FieldHeader(label: content.dogsLabel, note: content.amountPerDog)
                         dogs(content.expenseDogs)
                     }
+                    ReceiptPreview(
+                        content: content.receipt.previewContent,
+                        onOpen: onOpenReceipt,
+                        onRetry: onRetryReceipt
+                    )
                 }
             } buttons: {
                 editButton
@@ -118,6 +135,17 @@ struct ExpenseDetailScreen: View {
     }
 }
 
+extension ExpenseReceipt {
+    fileprivate var previewContent: ReceiptPreview.Content {
+        switch self {
+        case .missing: .empty
+        case .loading: .loading
+        case .photo(let photo): .photo(photo)
+        case .failed: .failed
+        }
+    }
+}
+
 #if DEBUG
     private struct ExpenseDetailScreenPreview: View {
         let state: ExpenseDetailState
@@ -126,7 +154,13 @@ struct ExpenseDetailScreen: View {
             AppColor.background
                 .ignoresSafeArea()
                 .sheet(isPresented: .constant(true)) {
-                    ExpenseDetailScreen(state: state, onEdit: {}, onRetry: {})
+                    ExpenseDetailScreen(
+                        state: state,
+                        onOpenReceipt: {},
+                        onRetryReceipt: {},
+                        onEdit: {},
+                        onRetry: {}
+                    )
                 }
         }
     }
@@ -136,7 +170,8 @@ struct ExpenseDetailScreen: View {
         fileprivate static func example(
             note: String = "Checkup and vaccine",
             category: ExpenseCategory = .vet,
-            dogs names: [String] = ["Bella"]
+            dogs names: [String] = ["Bella"],
+            receipt: ExpenseReceipt = .missing
         ) -> ExpenseDetailState {
             let dogs = names.enumerated().map { index, name in
                 Dog(
@@ -155,7 +190,8 @@ struct ExpenseDetailScreen: View {
                         date: CalendarDay(year: 2026, month: 12, day: 18),
                         note: note
                     ),
-                    dogs: dogs
+                    dogs: dogs,
+                    receipt: receipt
                 )
             )
         }
@@ -176,6 +212,24 @@ struct ExpenseDetailScreen: View {
     #Preview("Large text") {
         ExpenseDetailScreenPreview(state: .example(category: .food, dogs: sevenDogs))
             .dynamicTypeSize(.accessibility3)
+    }
+
+    #Preview("With receipt, light") {
+        ExpenseDetailScreenPreview(state: .example(receipt: .photo(.exampleReceipt)))
+            .preferredColorScheme(.light)
+    }
+
+    #Preview("With receipt, dark") {
+        ExpenseDetailScreenPreview(state: .example(receipt: .photo(.exampleReceipt)))
+            .preferredColorScheme(.dark)
+    }
+
+    #Preview("Loading receipt") {
+        ExpenseDetailScreenPreview(state: .example(receipt: .loading))
+    }
+
+    #Preview("Receipt failed") {
+        ExpenseDetailScreenPreview(state: .example(receipt: .failed))
     }
 
     #Preview("One dog") {

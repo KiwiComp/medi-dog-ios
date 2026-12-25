@@ -18,6 +18,8 @@ struct ExpenseDetailViewModelTests {
     private let molly = Dog.example("Molly", order: 0, isArchived: true)
     /// In the order they are shown.
     private var dogs: [Dog] { [bella, sigge, molly] }
+    private let photo = Data("Photo".utf8)
+    private let otherPhoto = Data("Another photo".utf8)
 
     @Test func showsTheExpenseAndTheDogs() async {
         let expense = Expense.example("Checkup", dog: molly)
@@ -69,7 +71,10 @@ struct ExpenseDetailViewModelTests {
         let dogRepository = FakeDogRepository([bella])
         let expenseRepository = FakeExpenseRepository([expense])
         let viewModel = ExpenseDetailViewModel(
-            id: expense.id, dogRepository: dogRepository, expenseRepository: expenseRepository)
+            id: expense.id,
+            dogRepository: dogRepository,
+            expenseRepository: expenseRepository
+        )
         dogRepository.error = isDogs ? .loadFailed : nil
         expenseRepository.error = isDogs ? nil : .loadFailed
 
@@ -82,6 +87,68 @@ struct ExpenseDetailViewModelTests {
         #expect(
             viewModel.state
                 == .content(ExpenseDetailContent(details: expense.details, dogs: [bella])))
+    }
+
+    // MARK: Receipts
+
+    @Test func showsTheReceipt() async {
+        let (expense, repository) = savedReceipt()
+        let viewModel = viewModel(expense, repository)
+        #expect(viewModel.receipt == .missing)
+
+        await viewModel.observe()
+
+        #expect(viewModel.receipt == .photo(photo))
+    }
+
+    @Test func theReceiptIsReadAgainOnlyWhenTheExpenseHasBeenSaved() async {
+        let (expense, repository) = savedReceipt()
+        let viewModel = viewModel(expense, repository)
+        var changed = expense
+        changed.updatedAt = Date(timeIntervalSince1970: 1)
+        repository.laterExpenses = [[expense], [changed]]
+        repository.afterReadReceipt = { [otherPhoto] in
+            repository.receipts[expense.id] = otherPhoto
+        }
+
+        await viewModel.observe()
+
+        #expect(repository.numberOfReadReceipts == 2)
+        #expect(viewModel.receipt == .photo(otherPhoto))
+    }
+
+    @Test func aRemovedReceiptIsNoLongerShown() async {
+        let (expense, repository) = savedReceipt()
+        let viewModel = viewModel(expense, repository)
+        await viewModel.observe()
+        #expect(viewModel.receipt == .photo(photo))
+
+        repository.expenses[0].hasReceipt = false
+        await viewModel.observe()
+
+        #expect(viewModel.receipt == .missing)
+    }
+
+    @Test func aReceiptThatCannotBeReadCanBeTriedAgain() async {
+        let (expense, repository) = savedReceipt()
+        repository.receiptError = .loadFailed
+        let viewModel = viewModel(expense, repository)
+
+        await viewModel.observe()
+        #expect(viewModel.receipt == .failed)
+        #expect(viewModel.state != .failed)
+
+        repository.receiptError = nil
+        await viewModel.loadReceipt()
+        #expect(viewModel.receipt == .photo(photo))
+    }
+
+    private func savedReceipt() -> (Expense, FakeExpenseRepository) {
+        var expense = Expense.example("Checkup", dog: bella)
+        expense.hasReceipt = true
+        let repository = FakeExpenseRepository([expense])
+        repository.receipts = [expense.id: photo]
+        return (expense, repository)
     }
 
     // MARK: Dogs

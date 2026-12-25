@@ -41,6 +41,7 @@
                     swatch("danger", AppColor.danger)
                     swatch("missed", AppColor.missed)
                     swatch("bar", AppColor.bar)
+                    swatch("paper", AppColor.paper)
                     swatch("text", AppColor.text)
                     swatch("textSecondary", AppColor.textSecondary)
                     swatch("textMuted", AppColor.textMuted)
@@ -49,6 +50,7 @@
                     swatch("onDanger", AppColor.onDanger)
                     swatch("onTile", AppColor.onTile)
                     swatch("error", AppColor.error)
+                    swatch("onPaper", AppColor.onPaper)
                     swatch("line", AppColor.line)
                     swatch("handle", AppColor.handle)
                     swatch("scrim", AppColor.scrim)
@@ -71,6 +73,7 @@
                     sample("sheet", AppColor.card, .sheet)
                     sample("popup", AppColor.popup, .popup)
                     sample("errorGlow", AppColor.inset, AppShadow.inset.adding(.errorGlow))
+                    sample("paper", AppColor.paper, .paper)
                 }
                 .padding(AppSpacing.md)
             }
@@ -110,7 +113,6 @@
                 }
                 section("AppWidth") {
                     VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                        width("sm", AppWidth.sm)
                         width("md", AppWidth.md)
                         width("lg", AppWidth.lg)
                         width("xl", AppWidth.xl)
@@ -174,7 +176,11 @@
                     icon("expand", .expand)
                     icon("camera", .camera)
                     icon("photo", .photo)
+                    icon("cameraLarge", .cameraLarge)
+                    icon("photoLarge", .photoLarge)
                     icon("receiptLarge", .receiptLarge)
+                    icon("receiptPaper", .receiptPaper)
+                    icon("receiptPaperLines", .receiptPaperLines)
                     icon("medicine", .medicine)
                     icon("medicineFill", .medicineFill)
                     icon("receipt", .receipt)
@@ -190,6 +196,12 @@
                     icon("parasite", .parasite)
                     icon("grooming", .grooming)
                     icon("other", .other)
+                    icon("vetSmall", .vetSmall)
+                    icon("foodSmall", .foodSmall)
+                    icon("insuranceSmall", .insuranceSmall)
+                    icon("medicineSmall", .medicineSmall)
+                    icon("accessorySmall", .accessorySmall)
+                    icon("otherSmall", .otherSmall)
                     icon("tablet", .tablet)
                     icon("capsule", .capsule)
                     icon("drop", .drop)

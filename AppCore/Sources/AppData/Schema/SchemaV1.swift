@@ -49,6 +49,8 @@ extension SchemaV1 {
         /// The start of the day in GMT, so that the day is the same in every time zone.
         var date: Date = Date.distantPast
         var note: String = ""
+        /// The photo of the receipt as a JPEG. Stored in a file of its own.
+        @Attribute(.externalStorage) var receiptPhoto: Data?
         var createdAt: Date = Date.distantPast
         var updatedAt: Date = Date.distantPast
         /// The dogs that share the expense.

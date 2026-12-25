@@ -103,6 +103,7 @@ struct ExpenseDraftTests {
         let tomorrow = Self.today.moved(by: 1)
         var draft = ExpenseDraft(
             ExpenseDetails(amount: 5, category: .vet, dogIDs: [Self.dogID], date: tomorrow),
+            receipt: nil,
             locale: Self.locale
         )
         #expect(draft.lastDate(today: Self.today) == tomorrow)
@@ -122,10 +123,40 @@ struct ExpenseDraftTests {
             note: "Regntäcke"
         )
 
-        let draft = ExpenseDraft(details, locale: Self.locale)
+        let draft = ExpenseDraft(details, receipt: nil, locale: Self.locale)
 
         #expect(draft.amount == "1450,25")
         #expect(draft.details(today: Self.today) == details)
+    }
+
+    // MARK: Receipt
+
+    private static let photo = Data("Photo".utf8)
+    private static let otherPhoto = Data("Another photo".utf8)
+
+    @Test(arguments: [photo, nil])
+    func aSavedReceiptCanBeReplacedOrRemoved(saved: Data?) throws {
+        var draft = ExpenseDraft(
+            try #require(Self.valid.details(today: Self.today)),
+            receipt: saved,
+            locale: Self.locale
+        )
+        #expect(draft.receipt == saved)
+        #expect(draft.receiptChange == .keep)
+
+        draft.receipt = Self.otherPhoto
+        #expect(draft.receiptChange == .replace(Self.otherPhoto))
+
+        draft.receipt = nil
+        #expect(draft.receiptChange == (saved == nil ? .keep : .remove))
+
+        draft.receipt = saved
+        #expect(draft.receiptChange == .keep)
+    }
+
+    @Test func aReceiptIsNotNeeded() {
+        #expect(Self.valid.receipt == nil)
+        #expect(Self.valid.details(today: Self.today) != nil)
     }
 
     private static func dog(isArchived: Bool = false) -> Dog {

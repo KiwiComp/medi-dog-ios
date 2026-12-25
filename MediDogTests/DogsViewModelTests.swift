@@ -256,7 +256,7 @@ struct DogsViewModelTests {
 
         // The month of the start of 1970, west of GMT.
         try await expenseRepository.addExpense(
-            Expense.example(dog: bella, year: 1969, month: 12, day: 31).details)
+            Expense.example(dog: bella, year: 1969, month: 12, day: 31).details, receipt: nil)
         await viewModel.observe()
 
         #expect(viewModel.content?.totals?.amount == 100)

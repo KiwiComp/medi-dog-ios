@@ -2,7 +2,7 @@
 
 MediDog is a local-first SwiftUI app that helps dog owners keep track of expenses, medications and vet care.
 
-The app is in early development. So far you can add your dogs, edit their profiles, switch between them, and archive and restore them. You can also log expenses for one or more dogs, and see what each month and category costs. The roadmap is in [docs/plan.md](docs/plan.md).
+The app is in early development. So far you can add your dogs, edit their profiles, switch between them, and archive and restore them. You can also log expenses for one or more dogs, add a photo of the receipt, and see what each month and category costs. The roadmap is in [docs/plan.md](docs/plan.md).
 
 ## Requirements
 

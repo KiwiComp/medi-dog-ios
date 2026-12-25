@@ -8,7 +8,7 @@
 import AppDomain
 import SwiftUI
 
-/// What each category costs, with a bar that compares it with the largest one.
+/// What each category costs, with its icon and a bar that compares it with the largest one.
 struct CategoryBars: View {
     let categories: [CategoryTotal]
 
@@ -64,8 +64,12 @@ struct CategoryBars: View {
     }
 
     private func name(_ total: CategoryTotal) -> some View {
-        Text(total.category.name)
-            .appFont(.caption)
+        HStack(spacing: AppSpacing.sm) {
+            Image(total.category.smallIcon.resource)
+                .accessibilityHidden(true)
+            Text(total.category.name)
+                .appFont(.caption)
+        }
     }
 
     private func amount(_ total: CategoryTotal) -> some View {

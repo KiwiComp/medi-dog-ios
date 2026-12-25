@@ -22,7 +22,16 @@ struct ExpenseFormScreen: View {
     @Binding var draft: ExpenseDraft
     @Binding var isDatePickerOpen: Bool
     let today: CalendarDay
+    /// A photo has been chosen, but it is not in the draft yet.
+    let isAddingReceipt: Bool
+    /// `false` when the device has no camera.
+    let canTakePhoto: Bool
     let canSave: Bool
+    let onTakePhoto: () -> Void
+    let onChoosePhoto: () -> Void
+    /// The user does not want the receipt, or does not want to wait for it.
+    let onRemoveReceipt: () -> Void
+    let onOpenReceipt: () -> Void
     let onSave: () -> Void
     let onDelete: () -> Void
     let onRetry: () -> Void
@@ -85,6 +94,7 @@ struct ExpenseFormScreen: View {
             .submitLabel(.done)
             // TextInput does not give VoiceOver its label.
             .accessibilityLabel(String(localized: "expense_form.note"))
+            receipt
             if !isNew {
                 AppButton(
                     title: String(localized: "expense_form.delete"),
@@ -234,6 +244,28 @@ struct ExpenseFormScreen: View {
         }
     }
 
+    private var receipt: some View {
+        ReceiptPreview(
+            content: isAddingReceipt ? .loading : draft.receipt.map { .photo($0) } ?? .empty,
+            editing: ReceiptPreview.Editing(
+                canTakePhoto: canTakePhoto,
+                onTakePhoto: {
+                    UIApplication.shared.closeKeyboard()
+                    onTakePhoto()
+                },
+                onChoosePhoto: {
+                    UIApplication.shared.closeKeyboard()
+                    onChoosePhoto()
+                },
+                onRemove: onRemoveReceipt
+            ),
+            onOpen: {
+                UIApplication.shared.closeKeyboard()
+                onOpenReceipt()
+            }
+        )
+    }
+
     private var dateText: String {
         if draft.date == today {
             return String(localized: "expense_form.date.today \(draft.date.dayAndMonth)")
@@ -251,6 +283,7 @@ struct ExpenseFormScreen: View {
         var isNew = true
         @State var draft = ExpenseDraft(date: Self.today)
         @State var isDatePickerOpen = false
+        var isAddingReceipt = false
 
         var body: some View {
             AppColor.background
@@ -262,7 +295,13 @@ struct ExpenseFormScreen: View {
                         draft: $draft,
                         isDatePickerOpen: $isDatePickerOpen,
                         today: Self.today,
+                        isAddingReceipt: isAddingReceipt,
+                        canTakePhoto: true,
                         canSave: draft.details(today: Self.today) != nil,
+                        onTakePhoto: {},
+                        onChoosePhoto: {},
+                        onRemoveReceipt: {},
+                        onOpenReceipt: {},
                         onSave: {},
                         onDelete: {},
                         onRetry: {}
@@ -277,7 +316,9 @@ struct ExpenseFormScreen: View {
                 updatedAt: .distantPast)
         }
 
-        static func filledIn(day: Int = 23, isShared: Bool = false) -> ExpenseDraft {
+        static func filledIn(
+            day: Int = 23, isShared: Bool = false, receipt: Data? = nil
+        ) -> ExpenseDraft {
             ExpenseDraft(
                 ExpenseDetails(
                     amount: 349.5,
@@ -286,6 +327,7 @@ struct ExpenseFormScreen: View {
                     date: CalendarDay(year: 2026, month: 12, day: day),
                     note: "Chew bones"
                 ),
+                receipt: receipt,
                 locale: .current
             )
         }
@@ -303,6 +345,25 @@ struct ExpenseFormScreen: View {
 
     #Preview("Edit") {
         ExpenseFormScreenPreview(isNew: false, draft: ExpenseFormScreenPreview.filledIn())
+    }
+
+    #Preview("With receipt, light") {
+        ExpenseFormScreenPreview(
+            isNew: false, draft: ExpenseFormScreenPreview.filledIn(receipt: .exampleReceipt)
+        )
+        .preferredColorScheme(.light)
+    }
+
+    #Preview("With receipt, dark") {
+        ExpenseFormScreenPreview(
+            isNew: false, draft: ExpenseFormScreenPreview.filledIn(receipt: .exampleReceipt)
+        )
+        .preferredColorScheme(.dark)
+    }
+
+    #Preview("Adding receipt") {
+        ExpenseFormScreenPreview(
+            draft: ExpenseFormScreenPreview.filledIn(), isAddingReceipt: true)
     }
 
     #Preview("All dogs") {

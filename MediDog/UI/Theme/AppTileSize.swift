@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Sides of the dark tiles.
+/// Sides of the tiles.
 enum AppTileSize {
     static let sm: CGFloat = 40
     static let md: CGFloat = 64

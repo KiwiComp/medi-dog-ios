@@ -17,34 +17,55 @@ struct SwiftDataExpenseRepository: ExpenseRepository {
         await database.observe { context in
             var descriptor = FetchDescriptor<ExpenseEntity>()
             descriptor.relationshipKeyPathsForPrefetching = [\.dogs]
-            return try context.fetch(descriptor).compactMap { $0.toExpense() }
+            // Asks the store instead of the entities, so that no photo is loaded for the list.
+            let idsWithReceipt = Set(
+                try context.fetchIdentifiers(
+                    FetchDescriptor<ExpenseEntity>(predicate: #Predicate { $0.receiptPhoto != nil })
+                )
+            )
+            return try context.fetch(descriptor).compactMap {
+                $0.toExpense(hasReceipt: idsWithReceipt.contains($0.persistentModelID))
+            }
         }
     }
 
     func expense(id: UUID) async throws -> Expense? {
         try await database.read { context in
-            try context.fetch(Self.descriptor(id: id)).first?.toExpense()
+            let entity = try context.fetch(Self.descriptor(id: id)).first
+            return entity?.toExpense(hasReceipt: entity?.receiptPhoto != nil)
         }
     }
 
-    func addExpense(_ details: ExpenseDetails) async throws {
+    func receiptPhoto(expenseID: UUID) async throws -> Data? {
+        try await database.read { context in
+            try context.fetch(Self.descriptor(id: expenseID)).first?.receiptPhoto
+        }
+    }
+
+    func addExpense(_ details: ExpenseDetails, receipt: Data?) async throws {
         let now = now()
         try await database.write { context in
             let dogs = try Self.dogs(ids: details.dogIDs, in: context)
             let entity = ExpenseEntity(id: UUID(), createdAt: now)
             context.insert(entity)
             entity.update(with: details, dogs: dogs)
+            entity.receiptPhoto = receipt
             entity.updatedAt = now
         }
     }
 
-    func updateExpense(id: UUID, details: ExpenseDetails) async throws {
+    func updateExpense(id: UUID, details: ExpenseDetails, receipt: ReceiptChange) async throws {
         let now = now()
         try await database.write { context in
             guard let entity = try context.fetch(Self.descriptor(id: id)).first else {
                 throw DataError.saveFailed
             }
             entity.update(with: details, dogs: try Self.dogs(ids: details.dogIDs, in: context))
+            switch receipt {
+            case .keep: break
+            case .remove: entity.receiptPhoto = nil
+            case .replace(let photo): entity.receiptPhoto = photo
+            }
             entity.updatedAt = now
         }
     }
@@ -81,7 +102,7 @@ extension ExpenseEntity {
     }
 
     /// `nil` when the dogs are missing. It can only be so with iCloud sync, until one of them arrives.
-    fileprivate func toExpense() -> Expense? {
+    fileprivate func toExpense(hasReceipt: Bool) -> Expense? {
         guard let dogs, !dogs.isEmpty else { return nil }
         return Expense(
             id: id,
@@ -93,6 +114,7 @@ extension ExpenseEntity {
                 date: CalendarDay(date, timeZone: .gmt),
                 note: note
             ),
+            hasReceipt: hasReceipt,
             createdAt: createdAt,
             updatedAt: updatedAt
         )

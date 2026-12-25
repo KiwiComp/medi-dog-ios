@@ -14,12 +14,15 @@ struct ExpenseFormRoute: View {
     @State private var attempt = 0
     @State private var isDatePickerOpen = false
     @State private var isAskingToDelete = false
+    @State private var photoSource: PhotoSource?
+    @State private var isReceiptOpen = false
     private let onSaved: () -> Void
     private let onDeleted: () -> Void
 
     init(
         dogRepository: any DogRepository,
         expenseRepository: any ExpenseRepository,
+        photoCompressor: any PhotoCompressor,
         mode: ExpenseFormMode,
         now: @escaping () -> Date,
         onSaved: @escaping () -> Void,
@@ -28,8 +31,10 @@ struct ExpenseFormRoute: View {
         self.viewModel = ExpenseFormViewModel(
             dogRepository: dogRepository,
             expenseRepository: expenseRepository,
+            photoCompressor: photoCompressor,
             mode: mode,
             now: now,
+            wait: { try await Task.sleep(for: $0) },
             locale: .autoupdatingCurrent
         )
         self.onSaved = onSaved
@@ -43,7 +48,13 @@ struct ExpenseFormRoute: View {
             draft: $viewModel.draft,
             isDatePickerOpen: $isDatePickerOpen,
             today: viewModel.today,
+            isAddingReceipt: viewModel.isAddingReceipt,
+            canTakePhoto: CameraView.isAvailable,
             canSave: viewModel.canSave,
+            onTakePhoto: { photoSource = .camera },
+            onChoosePhoto: { photoSource = .library },
+            onRemoveReceipt: { viewModel.removeReceipt() },
+            onOpenReceipt: { isReceiptOpen = true },
             onSave: { Task { await viewModel.save() } },
             onDelete: { isAskingToDelete = true },
             onRetry: { attempt += 1 }
@@ -55,10 +66,20 @@ struct ExpenseFormRoute: View {
         .onChange(of: viewModel.isDeleted) { _, isDeleted in
             if isDeleted { onDeleted() }
         }
+        .photoPicker(source: $photoSource) { load in
+            Task { await viewModel.addReceipt(load) }
+        }
+        .fullScreenCover(isPresented: $isReceiptOpen) {
+            if let photo = viewModel.draft.receipt {
+                ReceiptViewer(photo: photo) { isReceiptOpen = false }
+            }
+        }
         .confirmDialog(isPresented: $isAskingToDelete) {
             ConfirmDialog(
                 title: String(localized: "expense_form.delete.title"),
-                text: String(localized: "expense_form.delete.text")
+                text: viewModel.hasSavedReceipt
+                    ? String(localized: "expense_form.delete.text.receipt")
+                    : String(localized: "expense_form.delete.text")
             ) {
                 AppButton(title: String(localized: "expense_form.delete.confirm"), style: .danger) {
                     isAskingToDelete = false

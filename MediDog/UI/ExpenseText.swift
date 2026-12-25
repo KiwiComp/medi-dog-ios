@@ -30,6 +30,18 @@ extension ExpenseCategory {
         case .other: .other
         }
     }
+
+    /// The same drawing as `icon`, for small texts.
+    var smallIcon: AppIcon {
+        switch self {
+        case .vet: .vetSmall
+        case .food: .foodSmall
+        case .insurance: .insuranceSmall
+        case .medicine: .medicineSmall
+        case .accessories: .accessorySmall
+        case .other: .otherSmall
+        }
+    }
 }
 
 extension ExpenseDetails {

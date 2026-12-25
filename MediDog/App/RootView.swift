@@ -12,6 +12,7 @@ import SwiftUI
 struct RootView: View {
     let dogRepository: any DogRepository
     let expenseRepository: any ExpenseRepository
+    let photoCompressor: any PhotoCompressor
 
     @State private var router = Router()
 
@@ -128,6 +129,7 @@ struct RootView: View {
         ExpenseFormRoute(
             dogRepository: dogRepository,
             expenseRepository: expenseRepository,
+            photoCompressor: photoCompressor,
             mode: mode,
             now: { Date() },
             onSaved: { router.dismissSheet() },
