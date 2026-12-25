@@ -84,34 +84,54 @@ struct ExpenseDetailViewModelTests {
                 == .content(ExpenseDetailContent(details: expense.details, dogs: [bella])))
     }
 
-    // MARK: Shares
+    // MARK: Dogs
 
-    @Test func aSharedExpenseShowsThePartOfEachDog() {
-        let expense = Expense.example(dog: molly, sharedWith: [bella], amount: 800)
+    @Test func onlyTheDogsOfTheExpenseAreShown() {
+        let expense = Expense.example(dog: molly, sharedWith: [bella])
 
-        let shares = ExpenseDetailContent(details: expense.details, dogs: dogs).shares
+        let content = ExpenseDetailContent(details: expense.details, dogs: dogs)
 
-        #expect(shares.map(\.label) == ["Bella", "Molly"])
-        #expect(shares.map(\.value) == [Decimal(400).amountText, Decimal(400).amountText])
+        #expect(content.expenseDogs == [bella, molly])
     }
 
-    @Test func dogsWithTheSameNameHaveTheirOwnParts() {
+    @Test func dogsWithTheSameNameAreBothShown() {
         let other = Dog.example("Bella", order: 3)
-        let expense = Expense.example(
-            dog: bella, sharedWith: [other], amount: Decimal(3) / 100)
+        let expense = Expense.example(dog: bella, sharedWith: [other])
 
-        let shares = ExpenseDetailContent(details: expense.details, dogs: [bella, other]).shares
+        let content = ExpenseDetailContent(details: expense.details, dogs: [bella, sigge, other])
 
-        #expect(shares.map(\.label) == ["Bella", "Bella"])
-        #expect(
-            Set(shares.map(\.value))
-                == [(Decimal(1) / 100).amountText, (Decimal(2) / 100).amountText])
+        #expect(content.expenseDogs == [bella, other])
     }
 
-    @Test func theOnlyDogHasNoPart() {
+    @Test func aSharedExpenseSaysWhatItCostsPerDog() {
+        let even = Expense.example(dog: bella, sharedWith: [molly], amount: 800)
+        let uneven = Expense.example(dog: bella, sharedWith: [sigge, molly], amount: 800)
+
+        let two = ExpenseDetailContent(details: even.details, dogs: dogs)
+        let three = ExpenseDetailContent(details: uneven.details, dogs: dogs)
+
+        #expect(two.dogsLabel == String(localized: "expense_detail.shared \(2)"))
+        #expect(two.dogsLabel.contains("2") && !two.dogsLabel.contains("expense_detail."))
+        #expect(three.dogsLabel.contains("3"))
+        let exact = Decimal(400).currencyText
+        #expect(two.amountPerDog == String(localized: "expense_detail.per_dog \(exact)"))
+        #expect(two.amountPerDog?.contains(exact) == true)
+        // It cannot be split evenly.
+        let rounded = (Decimal(26667) / 100).currencyText
+        #expect(
+            three.amountPerDog == String(localized: "expense_detail.per_dog.about \(rounded)"))
+        #expect(three.amountPerDog?.contains(rounded) == true)
+        #expect(three.amountPerDog?.contains("expense_detail.") == false)
+    }
+
+    @Test func theOnlyDogHasTheWholeAmount() {
         let expense = Expense.example(dog: bella, amount: 800)
 
-        #expect(ExpenseDetailContent(details: expense.details, dogs: dogs).shares.isEmpty)
+        let content = ExpenseDetailContent(details: expense.details, dogs: dogs)
+
+        #expect(content.dogsLabel == String(localized: "common.expense.dog"))
+        #expect(content.expenseDogs == [bella])
+        #expect(content.amountPerDog == nil)
     }
 
     private func viewModel(

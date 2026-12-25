@@ -464,23 +464,6 @@
         }
       }
     },
-    "common.expense.dogs" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dogs"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hundar"
-          }
-        }
-      }
-    },
     "common.expenses_failed.text" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -511,6 +494,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utgifterna kunde inte läsas"
+          }
+        }
+      }
+    },
+    "common.kronor" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kronor"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kronor"
           }
         }
       }
@@ -1161,47 +1161,6 @@
         }
       }
     },
-    "dogs.shortcut.expense_count %lld" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld expense"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld expenses"
-                }
-              }
-            }
-          }
-        },
-        "sv" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld utgift"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld utgifter"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "dogs.shortcut.expenses %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1440,19 +1399,77 @@
         }
       }
     },
-    "expense_detail.kronor" : {
+    "expense_detail.per_dog %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kronor"
+            "value" : "%@ per dog"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kronor"
+            "value" : "%@ per hund"
+          }
+        }
+      }
+    },
+    "expense_detail.per_dog.about %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about %@ per dog"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cirka %@ per hund"
+          }
+        }
+      }
+    },
+    "expense_detail.shared %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Shared by %lld dog"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Shared by %lld dogs"
+                }
+              }
+            }
+          }
+        },
+        "sv" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delas av %lld hund"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delas av %lld hundar"
+                }
+              }
+            }
           }
         }
       }
@@ -1640,6 +1657,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta bort utgiften?"
+          }
+        }
+      }
+    },
+    "expense_form.dogs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dogs"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hundar"
           }
         }
       }

@@ -148,7 +148,7 @@ struct ExpenseFormScreen: View {
             ? String(localized: "expense_form.choose")
             : dogs.title(ids: draft.dogIDs, isShort: true)
         if dogs.count > 1 {
-            let label = String(localized: "common.expense.dogs")
+            let label = String(localized: "expense_form.dogs")
             dropdown(label) {
                 DropdownField<UUID?>(
                     title: title,

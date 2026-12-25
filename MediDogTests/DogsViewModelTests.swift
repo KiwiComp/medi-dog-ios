@@ -230,35 +230,36 @@ struct DogsViewModelTests {
         let viewModel = DogsViewModel(
             repository: FakeDogRepository([bella, sigge]),
             expenseRepository: FakeExpenseRepository([
-                .example(dog: bella, day: 1), .example(dog: bella, day: 24),
-                .example(dog: bella, month: 11), .example(dog: sigge, sharedWith: [bella]),
+                .example(dog: bella, day: 1, amount: 200), .example(dog: bella, day: 24),
+                .example(dog: bella, month: 11),
+                .example(dog: sigge, sharedWith: [bella], amount: 80),
             ]),
             now: { now }
         )
 
         await viewModel.observe()
-        #expect(viewModel.content?.numberOfExpenses == 3)
+        #expect(viewModel.content?.totals?.amount == 340)
 
         viewModel.select(id: sigge.id)
-        #expect(viewModel.content?.numberOfExpenses == 1)
+        #expect(viewModel.content?.totals?.amount == 40)
 
         now += 10 * 24 * 60 * 60
         viewModel.refreshToday()
-        #expect(viewModel.content?.numberOfExpenses == 0)
+        #expect(viewModel.content?.totals?.categories.isEmpty == true)
     }
 
     @Test func aNewExpenseIsCounted() async throws {
         let expenseRepository = FakeExpenseRepository()
         let viewModel = viewModel(FakeDogRepository([bella]), expenseRepository)
         await viewModel.observe()
-        #expect(viewModel.content?.numberOfExpenses == 0)
+        #expect(viewModel.content?.totals?.amount == 0)
 
         // The month of the start of 1970, west of GMT.
         try await expenseRepository.addExpense(
             Expense.example(dog: bella, year: 1969, month: 12, day: 31).details)
         await viewModel.observe()
 
-        #expect(viewModel.content?.numberOfExpenses == 1)
+        #expect(viewModel.content?.totals?.amount == 100)
     }
 
     @Test func canBeLoadedAgainWhenTheExpensesHaveFailed() async {

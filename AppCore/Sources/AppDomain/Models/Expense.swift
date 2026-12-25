@@ -25,6 +25,11 @@ public struct Expense: Identifiable, Equatable, Sendable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
+
+    /// - Parameter dogID: `nil` for all dogs.
+    func isIn(_ month: CalendarMonth, dogID: UUID?) -> Bool {
+        CalendarMonth(details.date) == month && (dogID.map(details.dogIDs.contains) ?? true)
+    }
 }
 
 /// What the user fills in about an expense.
@@ -53,6 +58,14 @@ public struct ExpenseDetails: Equatable, Sendable {
         self.note = note
     }
 
+    /// The whole amount for all dogs, or only the part that belongs to one dog.
+    ///
+    /// - Parameter dogID: `nil` for all dogs.
+    public func amount(dogID: UUID?) -> Decimal {
+        guard let dogID else { return amount }
+        return share(dogID: dogID) ?? 0
+    }
+
     /// A dog's part of the amount, or `nil` when the expense is not for that dog.
     ///
     /// The amount is split equally. The öre that are left go to one dog each, so that the parts
@@ -66,4 +79,16 @@ public struct ExpenseDetails: Equatable, Sendable {
         let share = ore / order.count + (position < ore % order.count ? 1 : 0)
         return Decimal(share) / 100
     }
+
+    /// The amount divided by the number of dogs, rounded to whole öre. It is one value for all of
+    /// them, so a dog's own part from `share(dogID:)` can differ by one öre.
+    public var amountPerDog: Decimal {
+        var amountPerDog = amount / Decimal(dogIDs.count)
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &amountPerDog, 2, .plain)
+        return rounded
+    }
+
+    /// Whether every dog's part is exactly `amountPerDog`.
+    public var isSplitEvenly: Bool { amountPerDog * Decimal(dogIDs.count) == amount }
 }

@@ -132,7 +132,8 @@ final class ExpensesViewModel {
                 month: month,
                 isCurrentMonth: chosenMonth == nil,
                 hasNextMonth: month < lastMonth,
-                expenses: expenses.inDisplayOrder(month: month, dogID: dogID)
+                expenses: expenses.inDisplayOrder(month: month, dogID: dogID),
+                totals: expenses.totals(month: month, dogID: dogID)
             )
         )
     }

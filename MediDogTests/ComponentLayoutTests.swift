@@ -79,6 +79,24 @@ struct ComponentLayoutTests {
                 == AppControlSize.lg)
     }
 
+    /// The second value starts in the middle, however short the first one is.
+    @Test func severalValuesInAnInfoBarAreEquallyWide() throws {
+        let bar = InfoBar(values: [
+            InfoBarValue(label: "A", value: "B"), InfoBarValue(label: "Date", value: "Today"),
+        ])
+        let width: CGFloat = 336
+        let start = (width + AppSpacing.lg) / 2
+
+        let image = try RenderedView(bar, width: width)
+        func contrast(from x: CGFloat) -> Int {
+            image.contrast(in: CGRect(x: x, y: AppSpacing.md, width: 40, height: 36))
+        }
+
+        #expect(image.size.width == width)
+        #expect(contrast(from: start - 41) < 5)
+        #expect(contrast(from: start) > 100)
+    }
+
     @Test func aMenuIsAsTallWhenSeveralAreSelected() {
         func menu(_ selections: Set<Int>) -> DropdownMenu<Int> {
             DropdownMenu(
@@ -117,6 +135,33 @@ struct ComponentLayoutTests {
 
         #expect(height(of: field("")) == height(of: field("349.50")))
         #expect(height(of: field("")) == height(of: field("0", error: "Too low")))
+    }
+
+    // MARK: Screen with a list
+
+    @Test func aListGetsTheHeightThatIsLeft() {
+        #expect(listScreenHeight(list: 1000, screen: 400) == 400)
+        #expect(listScreenHeight(list: 20, screen: 400) == 400)
+    }
+
+    /// There is 100 + 16 above the list, so 128 is left at 244.
+    @Test func everythingScrollsWhenTheListGetsTooLittle() {
+        #expect(listScreenHeight(list: 1000, screen: 244) == 244)
+        #expect(listScreenHeight(list: 1000, screen: 243) == 1116)
+    }
+
+    @Test func aShortListNeedsOnlyItsOwnHeight() {
+        #expect(listScreenHeight(list: 60, screen: 200) == 200)
+        #expect(listScreenHeight(list: 60, screen: 170) == 176)
+    }
+
+    /// The height of a screen with something 100 high above a list.
+    private func listScreenHeight(list: CGFloat, screen: CGFloat) -> CGFloat {
+        height(
+            of: ListScreenStack(height: screen, minListHeight: 128) {
+                Color.clear.frame(height: 100)
+                ScrollView { Color.clear.frame(height: list) }
+            })
     }
 
     @Test func columnsShareTheWidthInProportion() {

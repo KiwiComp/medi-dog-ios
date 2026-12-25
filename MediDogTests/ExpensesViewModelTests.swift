@@ -288,6 +288,70 @@ struct ExpensesViewModelTests {
         }
     }
 
+    // MARK: Totals
+
+    @Test func theTotalsFollowTheMonthAndTheDog() async {
+        let viewModel = viewModel(
+            dogs: [bella, sigge],
+            expenses: [
+                .example(dog: bella, sharedWith: [sigge], amount: 800),
+                .example(dog: bella, amount: 50, category: .vet),
+                .example(dog: sigge, month: 11, amount: 300),
+            ]
+        )
+        await viewModel.observe()
+        #expect(viewModel.content?.totals.amount == 850)
+        #expect(viewModel.content?.totals.categories.map(\.category) == [.vet, .food])
+
+        viewModel.select(dogID: sigge.id)
+        #expect(viewModel.content?.totals.amount == 400)
+        #expect(viewModel.content?.totals.categories.map(\.category) == [.food])
+
+        viewModel.showPreviousMonth()
+        #expect(viewModel.content?.totals.amount == 300)
+
+        viewModel.showPreviousMonth()
+        #expect(viewModel.content?.totals.amount == 0)
+        #expect(viewModel.content?.totals.categories.isEmpty == true)
+    }
+
+    @Test func theTotalsChangeWithTheExpenses() async throws {
+        let expense = Expense.example(dog: bella, amount: 200)
+        let repository = FakeExpenseRepository([expense])
+        let viewModel = viewModel(FakeDogRepository([bella]), repository)
+        await viewModel.observe()
+        #expect(viewModel.content?.totals.amount == 200)
+
+        try await repository.addExpense(
+            Expense.example(dog: bella, amount: 49.5, category: .vet).details)
+        await viewModel.observe()
+        #expect(viewModel.content?.totals.amount == 249.5)
+
+        try await repository.deleteExpense(id: expense.id)
+        await viewModel.observe()
+        #expect(viewModel.content?.totals.amount == 49.5)
+        #expect(viewModel.content?.totals.categories.map(\.category) == [.vet])
+    }
+
+    /// Old totals must not change when a dog is archived.
+    @Test func anArchivedDogIsStillCountedInAllDogs() async throws {
+        let dogRepository = FakeDogRepository([bella, sigge])
+        let viewModel = viewModel(
+            dogRepository,
+            FakeExpenseRepository([
+                .example(dog: bella, amount: 100), .example(dog: sigge, amount: 20),
+            ])
+        )
+        await viewModel.observe()
+        #expect(viewModel.content?.totals.amount == 120)
+
+        try await dogRepository.archiveDog(id: sigge.id)
+        await viewModel.observe()
+
+        #expect(viewModel.content?.dogs.last?.isArchived == true)
+        #expect(viewModel.content?.totals.amount == 120)
+    }
+
     // MARK: Shared expenses
 
     @Test func aDogHasItsPartOfASharedExpense() async throws {
@@ -296,13 +360,11 @@ struct ExpensesViewModelTests {
         await viewModel.observe()
 
         let all = try #require(viewModel.content)
-        #expect(all.amount(expense.details) == 800)
         #expect(all.detail(expense.details).contains(String(localized: "common.dog.all")))
 
         viewModel.select(dogID: sigge.id)
         let one = try #require(viewModel.content)
         #expect(one.expenses == [expense])
-        #expect(one.amount(expense.details) == 400)
         #expect(one.detail(expense.details).contains(Decimal(800).amountText))
         #expect(!one.detail(expense.details).contains("expenses."))
     }
@@ -316,7 +378,6 @@ struct ExpensesViewModelTests {
         viewModel.select(dogID: bella.id)
 
         let content = try #require(viewModel.content)
-        #expect(content.amount(expense.details) == 800)
         #expect(content.detail(expense.details) == ExpenseCategory.vet.name)
     }
 

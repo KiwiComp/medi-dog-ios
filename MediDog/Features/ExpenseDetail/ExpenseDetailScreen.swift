@@ -19,14 +19,24 @@ struct ExpenseDetailContent: Equatable {
     /// All dogs, in the order they are shown.
     var dogs: [Dog]
 
-    /// What each dog's part of the amount is. Empty for a single dog, which has all of it.
-    var shares: [InfoBarValue] {
-        guard details.dogIDs.count > 1 else { return [] }
-        return dogs.compactMap { dog in
-            details.share(dogID: dog.id).map {
-                InfoBarValue(label: dog.details.name, value: $0.amountText)
-            }
-        }
+    /// The dogs that the expense is for, in the order they are shown.
+    var expenseDogs: [Dog] { dogs.filter { details.dogIDs.contains($0.id) } }
+
+    /// How many dogs share the expense.
+    var dogsLabel: String {
+        let count = details.dogIDs.count
+        return count > 1
+            ? String(localized: "expense_detail.shared \(count)")
+            : String(localized: "common.expense.dog")
+    }
+
+    /// Such as "SEK 344.75 per dog", or `nil` for a single dog, which has the whole amount.
+    var amountPerDog: String? {
+        guard details.dogIDs.count > 1 else { return nil }
+        let amount = details.amountPerDog.currencyText
+        return details.isSplitEvenly
+            ? String(localized: "expense_detail.per_dog \(amount)")
+            : String(localized: "expense_detail.per_dog.about \(amount)")
     }
 }
 
@@ -34,6 +44,8 @@ struct ExpenseDetailScreen: View {
     let state: ExpenseDetailState
     let onEdit: () -> Void
     let onRetry: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         switch state {
@@ -48,9 +60,9 @@ struct ExpenseDetailScreen: View {
             BottomSheet(
                 name: content.details.title,
                 value: content.details.amountText,
-                detail: String(localized: "expense_detail.kronor")
+                detail: String(localized: "common.kronor")
             ) {
-                VStack(spacing: AppSpacing.md) {
+                VStack(spacing: AppSpacing.lg) {
                     InfoBar(values: [
                         InfoBarValue(
                             label: String(localized: "common.expense.category"),
@@ -60,16 +72,11 @@ struct ExpenseDetailScreen: View {
                             label: String(localized: "common.expense.date"),
                             value: content.details.date.text
                         ),
-                        InfoBarValue(
-                            label: content.details.dogIDs.count > 1
-                                ? String(localized: "common.expense.dogs")
-                                : String(localized: "common.expense.dog"),
-                            // The names of several dogs are shown with their parts below.
-                            value: content.dogs.title(
-                                ids: content.details.dogIDs, isShort: true)
-                        ),
                     ])
-                    shares(content.shares)
+                    VStack(spacing: AppSpacing.md) {
+                        FieldHeader(label: content.dogsLabel, note: content.amountPerDog)
+                        dogs(content.expenseDogs)
+                    }
                 }
             } buttons: {
                 editButton
@@ -88,10 +95,21 @@ struct ExpenseDetailScreen: View {
         }
     }
 
-    /// No more than three next to each other, so that the amounts fit.
-    private func shares(_ shares: [InfoBarValue]) -> some View {
-        ForEach(Array(stride(from: 0, to: shares.count, by: 3)), id: \.self) { start in
-            InfoBar(values: Array(shares[start..<min(start + 3, shares.count)]))
+    private func dogs(_ dogs: [Dog]) -> some View {
+        let column = GridItem(.flexible(minimum: 0), spacing: AppSpacing.sm, alignment: .top)
+        // With the largest texts, only a few letters of a name fit in a fourth of the width.
+        let columns = Array(repeating: column, count: textSize.isAccessibilitySize ? 2 : 4)
+        return LazyVGrid(columns: columns, spacing: AppSpacing.lg) {
+            ForEach(dogs) { dog in
+                VStack(spacing: AppSpacing.sm) {
+                    DogImage(small: dog.details.face, isArchived: dog.isArchived)
+                        .accessibilityHidden(true)
+                    Text(dog.details.name)
+                        .appFont(.caption, weight: .medium)
+                        .foregroundStyle(AppColor.text)
+                        .lineLimit(1)
+                }
+            }
         }
     }
 
@@ -114,15 +132,17 @@ struct ExpenseDetailScreen: View {
     }
 
     extension ExpenseDetailState {
+        /// The last dog is archived if there are more than two.
         fileprivate static func example(
             note: String = "Checkup and vaccine",
             category: ExpenseCategory = .vet,
             dogs names: [String] = ["Bella"]
         ) -> ExpenseDetailState {
-            let dogs = names.map { name in
+            let dogs = names.enumerated().map { index, name in
                 Dog(
-                    details: DogDetails(name: name),
+                    details: DogDetails(name: name, face: DogFace.floppy.moved(by: index)),
                     createdAt: .distantPast,
+                    archivedDate: index > 1 && index == names.count - 1 ? .distantPast : nil,
                     updatedAt: .distantPast
                 )
             }
@@ -141,19 +161,25 @@ struct ExpenseDetailScreen: View {
         }
     }
 
+    private let sevenDogs = ["Bella", "Sigge", "Ajax", "Doris", "Elsa", "Bartholomew", "Molly"]
+
     #Preview("Light") {
-        ExpenseDetailScreenPreview(state: .example())
+        ExpenseDetailScreenPreview(state: .example(category: .food, dogs: sevenDogs))
             .preferredColorScheme(.light)
     }
 
     #Preview("Dark") {
-        ExpenseDetailScreenPreview(state: .example())
+        ExpenseDetailScreenPreview(state: .example(category: .food, dogs: sevenDogs))
             .preferredColorScheme(.dark)
     }
 
     #Preview("Large text") {
-        ExpenseDetailScreenPreview(state: .example())
+        ExpenseDetailScreenPreview(state: .example(category: .food, dogs: sevenDogs))
             .dynamicTypeSize(.accessibility3)
+    }
+
+    #Preview("One dog") {
+        ExpenseDetailScreenPreview(state: .example())
     }
 
     #Preview("Long name, no note") {
@@ -163,11 +189,6 @@ struct ExpenseDetailScreen: View {
 
     #Preview("Two dogs") {
         ExpenseDetailScreenPreview(state: .example(category: .food, dogs: ["Bella", "Sigge"]))
-    }
-
-    #Preview("Four dogs") {
-        ExpenseDetailScreenPreview(
-            state: .example(category: .food, dogs: ["Bella", "Sigge", "Molly", "Ajax"]))
     }
 
     #Preview("Loading") {
