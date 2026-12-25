@@ -27,6 +27,26 @@ struct ComponentLayoutTests {
         #expect(height(of: TopCard(title: "Dogs")) == height(of: withPicker))
     }
 
+    @Test func aTopCardIsAsTallWithANameAsWithATitle() {
+        #expect(height(of: Self.detailCard("Dry food")) == height(of: TopCard(title: "Dogs")))
+    }
+
+    @Test(arguments: [DynamicTypeSize.large, .accessibility3])
+    func aLongNameInATopCardGetsMoreLines(textSize: DynamicTypeSize) {
+        func height(_ name: String) -> CGFloat {
+            MediDogTests.height(of: Self.detailCard(name), textSize: textSize)
+        }
+        let two = "Checkup, vaccine and new tablets"
+        let more = two + " for the allergy, and a visit to the dentist"
+
+        #expect(height("Food") < height(two))
+        #expect(height(two) < height(more))
+    }
+
+    private static func detailCard(_ name: String) -> some View {
+        TopCard(name: name, backLabel: "Back", onBack: {}, content: { EmptyView() })
+    }
+
     @Test func anInfoBarKeepsItsHeightWhenItsButtonsChange() {
         let icons = InfoBar(label: "Born", value: "14 May 2020") {
             IconButton(icon: .pencil, label: "Edit") {}

@@ -52,6 +52,7 @@ enum ExpenseReceipt: Equatable {
 
 struct ExpenseDetailScreen: View {
     let state: ExpenseDetailState
+    let onBack: () -> Void
     let onOpenReceipt: () -> Void
     let onRetryReceipt: () -> Void
     let onEdit: () -> Void
@@ -60,56 +61,89 @@ struct ExpenseDetailScreen: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        switch state {
-        case .loading:
-            // Reading an expense takes no time that the user notices.
-            BottomSheet(name: " ", value: " ", detail: "") {
-                EmptyView()
-            } buttons: {
-                editButton.disabled(true)
-            }
-        case .content(let content):
-            BottomSheet(
-                name: content.details.title,
-                value: content.details.amountText,
-                detail: String(localized: "common.kronor")
-            ) {
-                VStack(spacing: AppSpacing.lg) {
-                    InfoBar(values: [
-                        InfoBarValue(
-                            label: String(localized: "common.expense.category"),
-                            value: content.details.category.name
-                        ),
-                        InfoBarValue(
-                            label: String(localized: "common.expense.date"),
-                            value: content.details.date.text
-                        ),
-                    ])
-                    VStack(spacing: AppSpacing.md) {
-                        FieldHeader(label: content.dogsLabel, note: content.amountPerDog)
-                        dogs(content.expenseDogs)
-                    }
-                    ReceiptPreview(
-                        content: content.receipt.previewContent,
-                        onOpen: onOpenReceipt,
-                        onRetry: onRetryReceipt
-                    )
+        ScreenLayout(minListHeight: 2 * AppTileSize.lg, isAboveTabBar: false) {
+            switch state {
+            case .loading:
+                // Reading an expense takes no time that the user notices. The card has its height
+                // from the start, so that nothing moves.
+                topCard(name: " ", amount: " ", category: " ", date: " ")
+                Color.clear
+            case .content(let content):
+                topCard(
+                    name: content.details.title,
+                    amount: content.details.amountText,
+                    category: content.details.category.name,
+                    date: content.details.date.text
+                )
+                dogsAndReceipt(content)
+            case .failed:
+                TopCard(
+                    name: String(localized: "common.tab.expenses"),
+                    backLabel: backLabel,
+                    onBack: onBack
+                ) {
+                    EmptyView()
                 }
-            } buttons: {
-                editButton
-            }
-        case .failed:
-            BottomSheet(title: String(localized: "common.tab.expenses")) {
                 InsetPanel {
                     EmptyMessage(
                         title: String(localized: "common.expenses_failed.title"),
                         text: String(localized: "common.expenses_failed.text")
                     )
                 }
-            } buttons: {
-                AppButton(title: String(localized: "common.retry"), action: onRetry)
+            }
+        } bar: {
+            ActionBar {
+                if state == .failed {
+                    AppButton(title: String(localized: "common.retry"), action: onRetry)
+                } else {
+                    AppButton(title: String(localized: "expense_detail.edit"), action: onEdit)
+                        .disabled(state == .loading)
+                }
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, onBack)
+    }
+
+    private var backLabel: String { String(localized: "expense_detail.back") }
+
+    private func topCard(
+        name: String, amount: String, category: String, date: String
+    ) -> some View {
+        TopCard(name: name, backLabel: backLabel, onBack: onBack) {
+            // An amount must never be cut off, so it gets smaller instead.
+            HeadlineValue(value: amount, detail: String(localized: "common.kronor"))
+                .minimumScaleFactor(0.5)
+            InfoBar(values: [
+                InfoBarValue(label: String(localized: "common.expense.category"), value: category),
+                InfoBarValue(label: String(localized: "common.expense.date"), value: date),
+            ])
+        }
+    }
+
+    private func dogsAndReceipt(_ content: ExpenseDetailContent) -> some View {
+        ScrollView {
+            VStack(spacing: AppSpacing.lg) {
+                VStack(spacing: AppSpacing.md) {
+                    FieldHeader(label: content.dogsLabel, note: content.amountPerDog)
+                    dogs(content.expenseDogs)
+                }
+                ReceiptPreview(
+                    content: content.receipt.previewContent,
+                    onOpen: onOpenReceipt,
+                    onRetry: onRetryReceipt
+                )
+            }
+            .padding(.horizontal, AppSpacing.sm)
+            .padding(.top, AppSpacing.lg)
+            .padding(.bottom, AppSpacing.xxl)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
+        // Reaches the edges of the screen, the card and the bar, so that it does not cut off the
+        // shadows and what scrolls disappears behind them.
+        .padding(.horizontal, -AppSpacing.sm)
+        .padding(.vertical, -AppSpacing.lg)
     }
 
     private func dogs(_ dogs: [Dog]) -> some View {
@@ -129,10 +163,6 @@ struct ExpenseDetailScreen: View {
             }
         }
     }
-
-    private var editButton: some View {
-        AppButton(title: String(localized: "expense_detail.edit"), action: onEdit)
-    }
 }
 
 extension ExpenseReceipt {
@@ -151,17 +181,15 @@ extension ExpenseReceipt {
         let state: ExpenseDetailState
 
         var body: some View {
-            AppColor.background
-                .ignoresSafeArea()
-                .sheet(isPresented: .constant(true)) {
-                    ExpenseDetailScreen(
-                        state: state,
-                        onOpenReceipt: {},
-                        onRetryReceipt: {},
-                        onEdit: {},
-                        onRetry: {}
-                    )
-                }
+            ExpenseDetailScreen(
+                state: state,
+                onBack: {},
+                onOpenReceipt: {},
+                onRetryReceipt: {},
+                onEdit: {},
+                onRetry: {}
+            )
+            .background(AppColor.background)
         }
     }
 

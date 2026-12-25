@@ -69,6 +69,17 @@ final class MediDogUITests: XCTestCase {
         // There is an active dog, so the app starts in Expenses.
         XCTAssertTrue(expenses.firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(expenses.firstMatch.label.contains("349.50"))
+
+        // The expense opens on top of the tabs, and the button goes back to them.
+        expenses.firstMatch.tap()
+        let back = app.buttons["Back to Expenses"]
+        XCTAssertTrue(back.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[note].exists)
+        XCTAssertFalse(app.buttons["New expense"].isHittable)
+        back.tap()
+        XCTAssertTrue(app.buttons["New expense"].waitForExistence(timeout: 10))
+        XCTAssertTrue(back.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["New expense"].isHittable)
     }
 
     @MainActor

@@ -17,21 +17,28 @@ struct RootView: View {
     @State private var router = Router()
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let tab = router.tab {
-                tabs(selected: tab)
+        NavigationStack(path: $router.path) {
+            VStack(spacing: 0) {
+                if let tab = router.tab {
+                    tabs(selected: tab)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea(.container, edges: .bottom)
+            // The keyboard is only used in a menu and in the sheets, which make room for it
+            // themselves.
+            .ignoresSafeArea(.keyboard)
+            // Also behind the keyboard, which has round corners.
+            .background { AppColor.background.ignoresSafeArea() }
+            .dropdownMenuHost()
+            .hiddenNavigationBar()
+            .navigationDestination(for: Destination.self) { destination in
+                route(for: destination)
+                    .background(AppColor.background, ignoresSafeAreaEdges: .all)
+                    .hiddenNavigationBar()
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .ignoresSafeArea(.container, edges: .bottom)
-        // The keyboard is only used in a menu and in the sheets, which make room for it themselves.
-        .ignoresSafeArea(.keyboard)
-        .background(AppColor.background, ignoresSafeAreaEdges: .all)
-        .dropdownMenuHost()
-        .sheet(item: $router.sheet) { destination in
-            sheet(for: destination)
-                .sheet(item: $router.upperSheet) { sheet(for: $0) }
-        }
+        .sheet(item: $router.sheet) { route(for: $0) }
         .task { router.start(hasActiveDog: await hasActiveDog()) }
     }
 
@@ -78,7 +85,7 @@ struct RootView: View {
                 onShowedDog: { router.finishExpensesRequest() },
                 onNewDog: { router.present(.newDog) },
                 onNewExpense: { router.present(.newExpense(dogID: $0)) },
-                onOpenExpense: { router.present(.expense($0)) }
+                onOpenExpense: { router.open(.expense($0)) }
             )
         case .calendar:
             ComingSoonScreen(feature: .calendar)
@@ -95,7 +102,7 @@ struct RootView: View {
     }
 
     @ViewBuilder
-    private func sheet(for destination: Destination) -> some View {
+    private func route(for destination: Destination) -> some View {
         switch destination {
         case .newDog:
             dogForm(.new)
@@ -108,12 +115,22 @@ struct RootView: View {
                 id: id,
                 dogRepository: dogRepository,
                 expenseRepository: expenseRepository,
-                onEdit: { router.presentAbove(.editExpense(id)) },
-                onDeleted: { router.dismissAllSheets() }
+                onBack: { router.close(.expense(id)) },
+                onEdit: { router.present(.editExpense(id)) },
+                onDeleted: { closeDeletedExpense(id: id) }
             )
         case .editExpense(let id):
-            expenseForm(.edit(id))
+            expenseForm(.edit(id)) { closeDeletedExpense(id: id) }
         }
+    }
+
+    /// Goes back to the list. An expense is deleted in the sheet, which covers its detail view, so
+    /// only the sheet moves.
+    private func closeDeletedExpense(id: UUID) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { router.close(.expense(id)) }
+        router.dismissSheet()
     }
 
     private func dogForm(_ mode: DogFormMode) -> some View {
@@ -125,7 +142,9 @@ struct RootView: View {
         )
     }
 
-    private func expenseForm(_ mode: ExpenseFormMode) -> some View {
+    private func expenseForm(
+        _ mode: ExpenseFormMode, onDeleted: @escaping () -> Void = {}
+    ) -> some View {
         ExpenseFormRoute(
             dogRepository: dogRepository,
             expenseRepository: expenseRepository,
@@ -133,7 +152,7 @@ struct RootView: View {
             mode: mode,
             now: { Date() },
             onSaved: { router.dismissSheet() },
-            onDeleted: { router.dismissAllSheets() }
+            onDeleted: onDeleted
         )
     }
 }
