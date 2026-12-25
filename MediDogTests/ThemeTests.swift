@@ -5,7 +5,6 @@
 //  Created by KiwiComp on 2026-12-23.
 //
 
-import CoreText
 import SwiftUI
 import Testing
 import UIKit
@@ -14,25 +13,27 @@ import UIKit
 
 @MainActor
 struct ThemeTests {
-    /// A missing font file would silently give the system font.
+    /// A missing font file, or the wrong name, would silently give another font.
     @Test func archivoIsLoaded() {
-        let font = AppFont.body.ctFont(size: 16, weight: .regular)
+        #expect(!UIFont.fontNames(forFamilyName: "Archivo").isEmpty)
 
-        #expect(CTFontCopyFamilyName(font) as String == "Archivo")
+        let archivo = Text(Self.text).font(.custom("Archivo-SemiBold", size: AppFont.body.size))
+
+        #expect(textWidth(.body, weight: .semibold) == size(of: archivo).width)
     }
 
     @Test(arguments: [AppFont.Weight.medium, .semibold])
     func weightChangesTheGlyphs(weight: AppFont.Weight) {
-        let regular = textWidth(AppFont.body.ctFont(size: 16, weight: .regular))
-
-        #expect(textWidth(AppFont.body.ctFont(size: 16, weight: weight)) > regular)
+        #expect(textWidth(.body, weight: weight) > textWidth(.body, weight: .regular))
     }
 
     @Test(arguments: [AppFont.title, .heading])
     func widthAxisChangesTheGlyphs(style: AppFont) {
-        let normal = textWidth(AppFont.body.ctFont(size: 16, weight: .regular))
+        // The same size as the body text, so that only the width axis differs.
+        let wide = AppFont(
+            size: AppFont.body.size, width: style.width, weight: .regular, textStyle: .body)
 
-        #expect(textWidth(style.ctFont(size: 16, weight: .regular)) > normal)
+        #expect(textWidth(wide, weight: .regular) > textWidth(.body, weight: .regular))
     }
 
     @Test func colorsFollowTheAppearance() {
@@ -40,12 +41,10 @@ struct ThemeTests {
         #expect(hex(AppColor.inset, .dark) == "1D1D1F")
     }
 
-    private func textWidth(_ font: CTFont) -> Double {
-        let text = NSAttributedString(
-            string: "Hjärttablett 2 831,50",
-            attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]
-        )
-        return CTLineGetTypographicBounds(CTLineCreateWithAttributedString(text), nil, nil, nil)
+    private static let text = "Hjärttablett 2 831,50"
+
+    private func textWidth(_ style: AppFont, weight: AppFont.Weight) -> CGFloat {
+        size(of: Text(Self.text).appFont(style, weight: weight)).width
     }
 
     private func hex(_ color: Color, _ style: UIUserInterfaceStyle) -> String {

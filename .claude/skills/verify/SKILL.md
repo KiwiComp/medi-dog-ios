@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Check format, lint, layer imports and translations, build the iOS app and its tests, run the unit tests and, when needed, the UI tests, then report the results. Use after every code change, before a pull request, or when the developer asks to verify the project.
+description: Check format, lint, the project rules and translations, build the iOS app and its tests, run the unit tests and, when needed, the UI tests, then report the results. Use after every code change, before a pull request, or when the developer asks to verify the project.
 model: claude-haiku-5-5
 ---
 
@@ -43,15 +43,18 @@ simulator or a Mac app, and are only run here.
 
    Each finding is a failure. Never run a command that rewrites files, such as `swift-format format`,
    unless the developer asks.
-2. Layer imports and translations: `scripts/check-project.sh`
+2. Project rules and translations: `scripts/check-project.sh`
 
-   Each line it prints under `FAILED` is a failure: a forbidden import, or the key of a text that
-   lacks a finished translation.
+   It checks what each layer imports and uses, that `NavigationLink` and APIs older than Observation
+   are not used, that the tests do not use `sleep` and that only the UI tests use XCTest. Each line it
+   prints under `FAILED` is a failure: code that breaks the rule, or the key of a text that lacks a
+   finished translation.
 
    The script does not find everything, so also check the changed Swift files (find them as in
    check 7):
    - Compare them with the table in `docs/agents/architecture-principles.md`. A forbidden import, or a
-     forbidden use of a type from another folder in the app target, is a failure.
+     forbidden use of a type from another folder in the app target, is a failure. The script only
+     finds a type where its name is written.
    - Check that every text they use is in the String Catalog, since a build from the command line does
      not add it.
 3. Test the `AppCore` package directly on the Mac, without a simulator:
@@ -80,7 +83,7 @@ simulator or a Mac app, and are only run here.
 ## When a check fails
 
 - Show the part of the output that explains the failure: the lint finding, the compiler error or
-  warning, the failing test with its expectation, the forbidden import, or the missing translations.
+  warning, the failing test with its expectation, the broken project rule, or the missing translations.
   Not the whole log.
 - If the simulator fails to start or the test runner loses its connection, run the check once more. If
   it fails again, report it as a problem with the environment, not with the app.

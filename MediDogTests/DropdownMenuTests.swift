@@ -12,22 +12,6 @@ import Testing
 
 @MainActor
 struct DropdownMenuTests {
-    // MARK: Search
-
-    @Test(arguments: [
-        ("", ["Bella", "Sigge", "Åke"]),
-        ("  ", ["Bella", "Sigge", "Åke"]),
-        ("GG", ["Sigge"]),
-        (" bel ", ["Bella"]),
-        ("åk", ["Åke"]),
-        ("Rex", []),
-    ])
-    func findsTitlesThatContainTheText(query: String, expected: [String]) {
-        let options = ["Bella", "Sigge", "Åke"].map { DropdownOption(id: $0, title: $0) }
-
-        #expect(options.matching(query).map(\.title) == expected)
-    }
-
     // MARK: Height
 
     @Test func growsWithItsOptionsUntilItScrolls() {

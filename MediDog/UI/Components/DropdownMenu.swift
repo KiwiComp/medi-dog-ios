@@ -5,6 +5,7 @@
 //  Created by KiwiComp on 2026-12-24.
 //
 
+import AppDomain
 import SwiftUI
 
 struct DropdownOption<ID: Hashable>: Identifiable {
@@ -33,9 +34,11 @@ struct DropdownMenu<ID: Hashable>: View {
     @State private var query = ""
     @FocusState private var isSearching: Bool
     @State private var rowHeight = AppControlSize.sm
+    @Environment(\.locale) private var locale
 
     var body: some View {
-        let matches = options.matching(query)
+        let searchQuery = SearchQuery(query, locale: locale)
+        let matches = options.filter { searchQuery.matches($0.title) }
         VStack(spacing: AppSpacing.sm) {
             if let search, options.count > 8 {
                 searchField(search)
@@ -121,14 +124,6 @@ extension DropdownMenu {
             search: search,
             onSelect: onSelect
         )
-    }
-}
-
-extension Array {
-    /// The options whose title contains the text, whatever case it has. All of them without a text.
-    func matching<ID>(_ query: String) -> [DropdownOption<ID>] where Element == DropdownOption<ID> {
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return query.isEmpty ? self : filter { $0.title.localizedStandardContains(query) }
     }
 }
 

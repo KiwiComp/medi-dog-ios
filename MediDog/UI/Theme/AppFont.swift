@@ -32,9 +32,9 @@ struct AppFont {
     static let display = AppFont(size: 36, width: 125, weight: .regular, textStyle: .largeTitle)
 
     /// The variable font in `Resources/Fonts`, under the name of its default instance.
-    static let fontName = "Archivo-SemiBold"
+    private static let fontName = "Archivo-SemiBold"
 
-    func ctFont(size: CGFloat, weight: Weight) -> CTFont {
+    fileprivate func ctFont(size: CGFloat, weight: Weight) -> CTFont {
         let variations = [
             Self.axis("wght"): weight.rawValue,
             Self.axis("wdth"): width,

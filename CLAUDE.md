@@ -6,3 +6,5 @@
 //
 
 @AGENTS.md
+@docs/agents/working-conventions.md
+@docs/agents/architecture-principles.md

@@ -2,12 +2,13 @@
 
 ## Read first
 
-These documents hold the rules, and this file does not repeat them. Read the ones that apply before you start.
+These documents hold the rules, and this file does not repeat them. Read the ones that apply before you start. Claude Code loads the first two by itself, through `CLAUDE.md`.
 
 | Document | Read |
 |---|---|
 | `docs/agents/working-conventions.md` | For every task |
 | `docs/agents/architecture-principles.md` | Before planning, writing or reviewing code |
+| `docs/agents/architecture-example.md` | When you need to see how the parts fit together in code |
 | `docs/plan.md` | Before planning a feature |
 
 ## Project facts
@@ -20,7 +21,7 @@ The documents in `docs/agents/` and the skills refer to these facts. Update them
 - **Languages:** English (the String Catalog's source language) and Swedish.
 - **iCloud sync:** planned, in step 7 of `docs/plan.md`. It is not on yet.
 - **Released schema versions:** none.
-- **CI:** GitHub Actions, in `.github/workflows/ci.yml`, on every pull request that changes more than Markdown files. It checks format, lint, layer imports and translations, tests `AppCore` and builds the app and all tests, with warnings as errors. It never starts a simulator, so `MediDogTests` and the UI tests run only locally, with `/verify`.
+- **CI:** GitHub Actions, in `.github/workflows/ci.yml`, on every pull request that changes more than Markdown files. It checks format, lint and the project rules in `scripts/check-project.sh`, tests `AppCore` and builds the app and all tests, with warnings as errors. It never starts a simulator, so `MediDogTests` and the UI tests run only locally, with `/verify`. GitHub does not stop a merge when CI fails, since that requires GitHub Pro or a public repository.
 
 ## Skills
 
