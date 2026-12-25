@@ -25,10 +25,10 @@ struct DogsContent: Equatable {
 
     var selected: Dog? { dogs.first { $0.id == selectedID } }
 
-    /// How many expenses the selected dog has this month. `nil` until it is known.
-    var numberOfExpenses: Int? {
+    /// What the selected dog has cost this month. `nil` until it is known.
+    var totals: ExpenseTotals? {
         guard let selectedID else { return nil }
-        return expenses?.count(month: CalendarMonth(today), dogID: selectedID)
+        return expenses?.totals(month: CalendarMonth(today), dogID: selectedID)
     }
 }
 
@@ -59,7 +59,7 @@ struct DogsScreen: View {
                     DogShortcuts(
                         dog: dog,
                         today: content.today,
-                        numberOfExpenses: content.numberOfExpenses
+                        totals: content.totals
                     ) { onOpenExpenses(dog.id) }
                 } else {
                     title
@@ -172,7 +172,7 @@ private struct DogStrip: View {
 private struct DogShortcuts: View {
     let dog: Dog
     let today: CalendarDay
-    let numberOfExpenses: Int?
+    let totals: ExpenseTotals?
     let onOpenExpenses: () -> Void
 
     var body: some View {
@@ -199,12 +199,10 @@ private struct DogShortcuts: View {
 
     private var expensesValue: String {
         if dog.isArchived { return String(localized: "dogs.shortcut.history") }
-        return switch numberOfExpenses {
         // A space keeps the height of the row.
-        case nil: " "
-        case 0: String(localized: "dogs.shortcut.no_expenses")
-        case let number?: String(localized: "dogs.shortcut.expense_count \(number)")
-        }
+        guard let totals else { return " " }
+        return totals.categories.isEmpty
+            ? String(localized: "dogs.shortcut.no_expenses") : totals.amount.currencyText
     }
 
     private var comingLabels: [String] {

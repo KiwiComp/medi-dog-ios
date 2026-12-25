@@ -46,8 +46,6 @@ struct ExpenseListTests {
             #expect(notes(expenses, dogID: dogID) == ["Shared"])
         }
         #expect(notes(expenses, dogID: UUID()).isEmpty)
-        #expect(expenses.count(month: Self.december, dogID: Self.bella) == 1)
-        #expect(expenses.count(month: Self.december, dogID: Self.sigge) == 1)
     }
 
     @Test func theLatestDayIsFirstAndThenTheOneAddedLast() {
@@ -62,18 +60,6 @@ struct ExpenseListTests {
         #expect(
             notes(expenses, dogID: nil)
                 == ["Added last", "Added second", "Added first", "Another day"])
-    }
-
-    @Test func countsTheExpensesOfADogInAMonth() {
-        let day = CalendarDay(year: 2026, month: 12, day: 1)
-        let expenses = [
-            expense("1", day), expense("2", day), expense("3", day, dogIDs: [Self.sigge]),
-            expense("4", CalendarDay(year: 2026, month: 11, day: 30)),
-        ]
-
-        #expect(expenses.count(month: Self.december, dogID: Self.bella) == 2)
-        #expect(expenses.count(month: Self.december, dogID: Self.sigge) == 1)
-        #expect(expenses.count(month: Self.december, dogID: UUID()) == 0)
     }
 
     @Test func findsTheExpenseThatWasSaved() {

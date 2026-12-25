@@ -13,7 +13,8 @@ struct InfoBarValue {
     let value: String
 }
 
-/// A label and a value, with buttons at the trailing edge. Or several values without buttons.
+/// A label and a value, with buttons at the trailing edge. Or several values without buttons, which
+/// are equally wide.
 struct InfoBar<Buttons: View>: View {
     private let values: [InfoBarValue]
     private let isLarge: Bool
@@ -60,8 +61,7 @@ struct InfoBar<Buttons: View>: View {
     }
 
     private var content: some View {
-        HStack(spacing: 0) {
-            // Two values can have the same label, such as two dogs with the same name.
+        HStack(spacing: AppSpacing.lg) {
             ForEach(Array(values.enumerated()), id: \.offset) { _, item in
                 VStack(alignment: .leading, spacing: AppSpacing.xxs) {
                     Text(item.label)
@@ -79,8 +79,7 @@ struct InfoBar<Buttons: View>: View {
                 }
                 .lineLimit(1)
                 .accessibilityElement(children: .combine)
-                // Shares the space that is left, so that a long value gets more space.
-                Spacer(minLength: values.count > 1 ? AppSpacing.lg : 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -92,8 +91,7 @@ extension InfoBar where Buttons == EmptyView {
         self.values = values
         isLarge = false
         onTap = nil
-        // The last value also has a space after it.
-        trailingPadding = AppSpacing.xs
+        trailingPadding = AppSpacing.xl
         buttons = EmptyView()
     }
 }
@@ -118,7 +116,6 @@ extension InfoBar where Buttons == EmptyView {
                 InfoBar(values: [
                     InfoBarValue(label: "Category", value: "Accessories"),
                     InfoBarValue(label: "Date", value: "Dec 24, 2026"),
-                    InfoBarValue(label: "Dog", value: "Bella"),
                 ])
             }
             .padding(AppSpacing.xl)

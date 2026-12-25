@@ -21,6 +21,7 @@ enum AppColor {
     static let primary = Color(light: 0x1B1B1D, dark: 0xC6C6CB)
     static let danger = Color(light: 0x9A2F0D, dark: 0xB5401A)
     static let missed = Color(light: 0xB93C14, dark: 0xC8451A)
+    static let bar = Color(light: 0x2A2A2D, dark: 0xB4B4BA)
 
     // Text and lines
     static let text = Color(light: 0x1B1B1D, dark: 0xDEDEE2)

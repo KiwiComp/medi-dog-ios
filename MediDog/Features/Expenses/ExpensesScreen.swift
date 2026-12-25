@@ -24,16 +24,13 @@ struct ExpensesContent: Equatable {
     var hasNextMonth: Bool
     /// The expenses of the month, in the order they are shown.
     var expenses: [Expense]
+    /// What they cost. Only the dog's part when one dog is shown.
+    var totals: ExpenseTotals
 
     /// An expense can only be added for an active dog.
     var hasActiveDog: Bool { dogs.contains { !$0.isArchived } }
 
     func dogName(id: UUID?) -> String? { dogs.first { $0.id == id }?.details.name }
-
-    /// Only the part that belongs to the dog that is shown.
-    func amount(_ details: ExpenseDetails) -> Decimal {
-        dogID.flatMap { details.share(dogID: $0) } ?? details.amount
-    }
 
     /// The category. Before it, which dogs the expense is for when all dogs are shown, or the whole
     /// amount when the dog that is shown only has a part of it.
@@ -63,8 +60,10 @@ struct ExpensesScreen: View {
     let onOpenExpense: (UUID) -> Void
     let onRetry: () -> Void
 
+    @ScaledMetric(relativeTo: .body) private var rowHeight = AppControlSize.row
+
     var body: some View {
-        ScreenLayout(hasScrollingList: true) {
+        ScreenLayout(minListHeight: 2 * (rowHeight + AppSpacing.sm)) {
             switch state {
             case .loading:
                 title
@@ -78,6 +77,9 @@ struct ExpensesScreen: View {
                 message("expenses.no_dogs.title", "expenses.no_dogs.text")
             case .content(let content):
                 topCard(content)
+                if !content.totals.categories.isEmpty {
+                    CategoryBars(categories: content.totals.categories)
+                }
                 ExpenseList(content: content, onOpenExpense: onOpenExpense)
             case .failed:
                 title
@@ -135,6 +137,12 @@ struct ExpensesScreen: View {
                 onSelect: onSelectDog
             )
         } content: {
+            // An amount must never be cut off, so it gets smaller instead.
+            HeadlineValue(
+                value: content.totals.amount.amountText,
+                detail: String(localized: "common.kronor")
+            )
+            .minimumScaleFactor(0.5)
             InfoBar(
                 label: String(content.month.year),
                 value: content.month.title,
@@ -184,7 +192,7 @@ private struct ExpenseList: View {
                                 day: String(expense.details.date.day),
                                 title: expense.details.title,
                                 detail: content.detail(expense.details),
-                                amount: content.amount(expense.details).amountText
+                                amount: expense.details.amount(dogID: content.dogID).amountText
                             ) { onOpenExpense(expense.id) }
                         }
                     }
@@ -269,7 +277,8 @@ private struct ExpenseList: View {
                     month: month,
                     isCurrentMonth: isCurrentMonth,
                     hasNextMonth: !isCurrentMonth,
-                    expenses: expenses
+                    expenses: expenses,
+                    totals: expenses.totals(month: month, dogID: dog.map { dogs[$0].id })
                 )
             )
         }
@@ -280,7 +289,9 @@ private struct ExpenseList: View {
                 month: CalendarMonth(CalendarDay(year: 2026, month: 12, day: 1)),
                 isCurrentMonth: true,
                 hasNextMonth: false,
-                expenses: []
+                expenses: [],
+                totals: [Expense]().totals(
+                    month: CalendarMonth(CalendarDay(year: 2026, month: 12, day: 1)), dogID: nil)
             )
         )
     }

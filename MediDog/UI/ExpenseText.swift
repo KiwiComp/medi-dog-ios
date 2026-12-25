@@ -42,6 +42,9 @@ extension ExpenseDetails {
 extension Decimal {
     /// An amount with two decimals and without a currency, such as "1,450.00".
     var amountText: String { formatted(.number.precision(.fractionLength(2))) }
+
+    /// An amount in Swedish kronor, whatever the region is, such as "1 450,00 kr" or "SEK 1,450.00".
+    var currencyText: String { formatted(.currency(code: "SEK")) }
 }
 
 extension Sequence<Dog> {

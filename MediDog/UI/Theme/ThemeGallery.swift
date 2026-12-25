@@ -40,6 +40,7 @@
                     swatch("primary", AppColor.primary)
                     swatch("danger", AppColor.danger)
                     swatch("missed", AppColor.missed)
+                    swatch("bar", AppColor.bar)
                     swatch("text", AppColor.text)
                     swatch("textSecondary", AppColor.textSecondary)
                     swatch("textMuted", AppColor.textMuted)

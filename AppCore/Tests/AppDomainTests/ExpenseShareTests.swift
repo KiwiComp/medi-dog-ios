@@ -50,6 +50,32 @@ struct ExpenseShareTests {
         #expect(details(100, dogs: 2).share(dogID: UUID()) == nil)
     }
 
+    @Test func theAmountIsWholeForAllDogsAndAPartForOne() throws {
+        let details = details(800, dogs: 2)
+        let dogID = try #require(details.dogIDs.first)
+
+        #expect(details.amount(dogID: nil) == 800)
+        #expect(details.amount(dogID: dogID) == 400)
+        #expect(details.amount(dogID: UUID()) == 0)
+    }
+
+    @Test(arguments: [
+        ("349.95", 1, "349.95", true),
+        ("689.50", 2, "344.75", true),
+        ("0.03", 3, "0.01", true),
+        ("1200", 7, "171.43", false),
+        ("100", 3, "33.33", false),
+        ("0.01", 2, "0.01", false),
+    ])
+    func theAmountPerDogIsRoundedWhenItCannotBeSplitEvenly(
+        amount: String, dogs: Int, expected: String, isEven: Bool
+    ) throws {
+        let details = details(try #require(Decimal(string: amount)), dogs: dogs)
+
+        #expect(details.amountPerDog == Decimal(string: expected))
+        #expect(details.isSplitEvenly == isEven)
+    }
+
     /// The largest first.
     private func shares(_ amount: String, dogs: Int) -> [String] {
         let details = details(Decimal(string: amount) ?? 0, dogs: dogs)

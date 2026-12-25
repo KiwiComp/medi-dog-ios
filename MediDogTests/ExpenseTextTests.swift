@@ -111,11 +111,12 @@ struct ExpenseTextTests {
         #expect(Set(texts).count == 12)
     }
 
-    @Test(arguments: [0, 1, 2])
-    func aNumberOfExpensesHasAText(number: Int) {
-        let text = String(localized: "dogs.shortcut.expense_count \(number)")
+    /// The currency is Swedish kronor in every region, with two decimals.
+    @Test func anAmountCanHaveItsCurrency() {
+        let text = Decimal(1450).currencyText
 
-        #expect(text.contains("\(number)"))
-        #expect(!text.contains("dogs."))
+        #expect(text != Decimal(1450).amountText)
+        #expect(text.contains(Decimal(1450).amountText))
+        #expect(text.contains("SEK") || text.contains("kr"))
     }
 }

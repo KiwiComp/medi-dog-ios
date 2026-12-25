@@ -10,16 +10,22 @@ import SwiftUI
 
 /// A dog's face, without a surface behind it. Only the ears differ between the faces.
 struct DogFaceView: View {
+    /// The side of the drawings.
+    private static let side: CGFloat = 86
+
     let face: DogFace
     let style: DogFaceStyle
+    /// The size compared with the drawings, which are made for the largest tile.
+    var scale: CGFloat = 1
 
     var body: some View {
         ZStack {
-            Image(face.ears).foregroundStyle(style.ears)
-            Image(.DogFace.head).foregroundStyle(style.head)
-            Image(.DogFace.muzzle).foregroundStyle(style.muzzle)
-            Image(.DogFace.features)
+            Image(face.ears).resizable().foregroundStyle(style.ears)
+            Image(.DogFace.head).resizable().foregroundStyle(style.head)
+            Image(.DogFace.muzzle).resizable().foregroundStyle(style.muzzle)
+            Image(.DogFace.features).resizable()
         }
+        .frame(width: Self.side * scale, height: Self.side * scale)
         .accessibilityElement()
         .accessibilityLabel(Text(face.name))
         .accessibilityAddTraits(.isImage)
