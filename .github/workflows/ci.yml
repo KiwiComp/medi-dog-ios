@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Layers and translations
+    name: Project rules
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -23,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check layer imports and translations
+      - name: Check project rules and translations
         run: scripts/check-project.sh
 
   # No simulator is started, to save macOS minutes. The app's unit tests and the UI tests are only

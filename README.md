@@ -45,7 +45,7 @@ checks format and lint with the rules in `.swift-format`, and
 scripts/check-project.sh
 ```
 
-checks that the layers only import what they may, and that every text is translated.
+checks project rules that the compiler does not, such as what each layer may use, and that every text is translated.
 
 ## Project structure
 
@@ -66,6 +66,7 @@ scripts/                   checks used locally and by CI
 | Document | Content |
 |---|---|
 | [docs/plan.md](docs/plan.md) | Roadmap, technical decisions and data model |
-| [docs/agents/architecture-principles.md](docs/agents/architecture-principles.md) | Layers, dependencies, testing and a code example |
+| [docs/agents/architecture-principles.md](docs/agents/architecture-principles.md) | Layers, dependencies and testing |
+| [docs/agents/architecture-example.md](docs/agents/architecture-example.md) | A code example that follows one kind of data from the store to the screen |
 | [docs/agents/working-conventions.md](docs/agents/working-conventions.md) | Language, Git and how work is done |
 | [AGENTS.md](AGENTS.md) | Instructions and project facts for AI agents |

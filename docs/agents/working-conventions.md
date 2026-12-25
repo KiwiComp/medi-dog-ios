@@ -10,6 +10,7 @@ Follow these working conventions in every task. "The project docs" means the pro
 
 - Read the existing code in the area you are changing, and follow its patterns.
 - If existing code differs from the project docs, point out the difference and ask which one to follow before continuing. Do not silently follow either one, and do not rewrite unrelated code to make it match.
+- Before using an Apple API that is new to the project, read its page. Adding `.md` to the address of a page on developer.apple.com gives it as Markdown.
 - For a new feature, or a change that touches several files, start with a short plan: which files you will create or change, and in what order. Wait for the developer's approval before writing code.
 - For a small fix in one place, go ahead without a plan.
 
@@ -31,11 +32,13 @@ Decide on your own anything the project docs or the existing code already answer
 ## Git
 
 - Create a branch for each task from an up-to-date default branch (usually main), named after what it adds: feat/<name>, fix/<name>, refactor/<name>, chore/<name>, build/<name>, ci/<name>, test/<name> or docs/<name>.
-- Never commit or push on your own. Leave changes uncommitted so the developer can review the diff. Committing, pushing and opening a pull request happen when the developer runs /pull-request. Only the developer can start that skill, so suggest it when the work is ready.
+- Never commit or push on your own. Leave changes uncommitted so the developer can review the diff. Committing, pushing and opening a pull request happen when the developer runs /pull-request. Only the developer can start that skill, so suggest it when the work is ready and reviewed.
+- The developer runs /review-changes before /pull-request, in a new session, so that an agent does not review its own reasoning. Suggest it when the work is ready. The session must use the same folder, since a new worktree does not have the uncommitted changes.
 - Commit messages and pull request titles use `<type>: <description>`, where the type is the same as the branch prefix: `feat/user-profile` → `feat: add user profile`.
 - The description is in the imperative mood, starts in lowercase, has no period at the end and keeps the whole first line under 72 characters.
 - Never merge, rebase onto the default branch, or force push without asking the developer first.
 - Pull requests are merged with squash and merge, so the pull request title becomes the commit message on the default branch.
+- The developer checks that CI is green before merging. Never merge when a check has failed.
 - After a merge, start new work on a new branch from an up-to-date default branch. Never continue on a merged branch.
 
 ## Explaining choices
