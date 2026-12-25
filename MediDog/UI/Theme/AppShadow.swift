@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// A shadow from the design, made of outer and inner parts. Use it with `appSurface`.
+/// A shadow from the design, made of outer and inner parts. Use it with `appSurface`, or with
+/// `appShadow` around an icon.
 struct AppShadow {
     struct Part {
         let color: Color
@@ -94,9 +95,25 @@ struct AppShadow {
             color: Color(light: 0xCE4A18, lightOpacity: 0.38, dark: 0xFF7038, darkOpacity: 0.45),
             radius: 4.5, x: 0, y: 0, spread: 1)
     ])
+
+    /// Around an icon, with `appShadow(_:)`.
+    static let paper = AppShadow(outer: [
+        Part(color: Color(light: 0x8E8E94, dark: 0x101012), radius: 1, x: 1, y: 1)
+    ])
 }
 
 extension View {
+    /// Puts the outer parts of a shadow around what the view draws, such as an icon. Their spread is
+    /// not used, since the view has no shape that can grow.
+    func appShadow(_ shadow: AppShadow) -> some View {
+        background {
+            ForEach(shadow.outer.indices, id: \.self) { index in
+                let part = shadow.outer[index]
+                self.shadow(color: part.color, radius: part.radius, x: part.x, y: part.y)
+            }
+        }
+    }
+
     /// Puts a surface with the given shape, fill and shadow behind the view.
     func appSurface(
         _ shape: some InsettableShape,

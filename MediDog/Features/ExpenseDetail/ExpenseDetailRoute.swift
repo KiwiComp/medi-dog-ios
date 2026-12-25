@@ -12,6 +12,7 @@ import SwiftUI
 struct ExpenseDetailRoute: View {
     @State private var viewModel: ExpenseDetailViewModel
     @State private var attempt = 0
+    @State private var isReceiptOpen = false
     private let onEdit: () -> Void
     private let onDeleted: () -> Void
 
@@ -23,7 +24,10 @@ struct ExpenseDetailRoute: View {
         onDeleted: @escaping () -> Void
     ) {
         self.viewModel = ExpenseDetailViewModel(
-            id: id, dogRepository: dogRepository, expenseRepository: expenseRepository)
+            id: id,
+            dogRepository: dogRepository,
+            expenseRepository: expenseRepository
+        )
         self.onEdit = onEdit
         self.onDeleted = onDeleted
     }
@@ -31,12 +35,19 @@ struct ExpenseDetailRoute: View {
     var body: some View {
         ExpenseDetailScreen(
             state: viewModel.state,
+            onOpenReceipt: { isReceiptOpen = true },
+            onRetryReceipt: { Task { await viewModel.loadReceipt() } },
             onEdit: onEdit,
             onRetry: { attempt += 1 }
         )
         .task(id: attempt) { await viewModel.observe() }
         .onChange(of: viewModel.isDeleted) { _, isDeleted in
             if isDeleted { onDeleted() }
+        }
+        .fullScreenCover(isPresented: $isReceiptOpen) {
+            if case .photo(let photo) = viewModel.receipt {
+                ReceiptViewer(photo: photo) { isReceiptOpen = false }
+            }
         }
     }
 }

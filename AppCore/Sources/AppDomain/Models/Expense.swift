@@ -10,6 +10,9 @@ import Foundation
 public struct Expense: Identifiable, Equatable, Sendable {
     public let id: UUID
     public var details: ExpenseDetails
+    /// Whether there is a photo of the receipt. The photo itself is large, so `ExpenseRepository`
+    /// loads it separately.
+    public var hasReceipt: Bool
     /// When the expense was added. Expenses from the same day are shown in this order.
     public var createdAt: Date
     public var updatedAt: Date
@@ -17,11 +20,13 @@ public struct Expense: Identifiable, Equatable, Sendable {
     public init(
         id: UUID = UUID(),
         details: ExpenseDetails,
+        hasReceipt: Bool = false,
         createdAt: Date,
         updatedAt: Date
     ) {
         self.id = id
         self.details = details
+        self.hasReceipt = hasReceipt
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }

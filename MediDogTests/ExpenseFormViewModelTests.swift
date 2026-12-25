@@ -18,6 +18,8 @@ struct ExpenseFormViewModelTests {
     private let molly = Dog.example("Molly", order: 0, isArchived: true)
     /// 24 December 2026, at noon in GMT.
     private let now = Date(timeIntervalSince1970: 1_798_113_600)
+    private let photo = Data("Photo".utf8)
+    private let otherPhoto = Data("Another photo".utf8)
 
     // MARK: Loading
 
@@ -226,16 +228,211 @@ struct ExpenseFormViewModelTests {
         #expect(repository.expenses.isEmpty)
     }
 
+    // MARK: Receipts
+
+    @Test func aReceiptIsCompressedAndSavedWithTheExpense() async throws {
+        let repository = FakeExpenseRepository()
+        let viewModel = viewModel(.new(dogID: bella.id), repository)
+        await viewModel.load()
+        viewModel.draft.amount = "95"
+        viewModel.draft.category = .vet
+
+        await viewModel.addReceipt { [photo] in photo }
+
+        #expect(viewModel.draft.receipt == FakePhotoCompressor.compressed(photo))
+        #expect(repository.numberOfChanges == 0)
+        await viewModel.save()
+        let expense = try #require(repository.expenses.first)
+        #expect(expense.hasReceipt)
+        #expect(repository.receipts[expense.id] == FakePhotoCompressor.compressed(photo))
+    }
+
+    /// Otherwise the expense would be saved without the receipt.
+    @Test func nothingCanBeSavedWhileAReceiptIsBeingAdded() async {
+        let repository = FakeExpenseRepository()
+        let viewModel = viewModel(.new(dogID: bella.id), repository)
+        await viewModel.load()
+        viewModel.draft.amount = "95"
+        viewModel.draft.category = .vet
+        #expect(viewModel.canSave)
+        #expect(!viewModel.isAddingReceipt)
+
+        await viewModel.addReceipt { [photo, otherPhoto] in
+            #expect(await viewModel.isAddingReceipt)
+            #expect(await !viewModel.canSave)
+            await viewModel.save()
+            await viewModel.addReceipt { otherPhoto }
+            return photo
+        }
+
+        #expect(repository.numberOfChanges == 0)
+        #expect(viewModel.draft.receipt == FakePhotoCompressor.compressed(photo))
+        #expect(!viewModel.isAddingReceipt)
+        #expect(viewModel.canSave)
+    }
+
+    @Test(arguments: [true, false])
+    func aPhotoThatCannotBeOpenedCanBeTriedAgain(isLoading: Bool) async {
+        let compressor = FakePhotoCompressor()
+        let loader = PhotoLoader(photo)
+        let viewModel = viewModel(.new(dogID: bella.id), compressor: compressor)
+        await viewModel.load()
+        viewModel.draft.note = "Food"
+        loader.error = isLoading ? .loadFailed : nil
+        compressor.error = isLoading ? nil : .loadFailed
+
+        await viewModel.addReceipt { try await loader.load() }
+        #expect(viewModel.message == .photoFailed)
+        #expect(viewModel.draft.receipt == nil)
+        #expect(viewModel.draft.note == "Food")
+        #expect(!viewModel.isAddingReceipt)
+
+        loader.error = nil
+        compressor.error = nil
+        await viewModel.retry()
+        #expect(viewModel.draft.receipt == FakePhotoCompressor.compressed(photo))
+    }
+
+    /// The user does not have to wait for a slow download.
+    @Test(arguments: [true, false])
+    func aReceiptCanBeRemovedWhileItIsBeingAdded(arrivesLater: Bool) async throws {
+        let repository = FakeExpenseRepository()
+        let viewModel = viewModel(.new(dogID: bella.id), repository)
+        await viewModel.load()
+        viewModel.draft.amount = "95"
+        viewModel.draft.category = .vet
+
+        await viewModel.addReceipt { [photo] in
+            #expect(await !viewModel.canSave)
+            await viewModel.removeReceipt()
+            #expect(await !viewModel.isAddingReceipt)
+            #expect(await viewModel.canSave)
+            if !arrivesLater { throw DataError.loadFailed }
+            return photo
+        }
+
+        #expect(viewModel.draft.receipt == nil)
+        #expect(viewModel.message == nil)
+        await viewModel.save()
+        #expect(try #require(repository.expenses.first).hasReceipt == false)
+    }
+
+    @Test func aRemovedReceiptDoesNotReplaceTheNextOne() async {
+        let viewModel = viewModel(.new(dogID: bella.id))
+        await viewModel.load()
+
+        await viewModel.addReceipt { [photo, otherPhoto] in
+            await viewModel.removeReceipt()
+            await viewModel.addReceipt { otherPhoto }
+            return photo
+        }
+
+        #expect(viewModel.draft.receipt == FakePhotoCompressor.compressed(otherPhoto))
+        #expect(!viewModel.isAddingReceipt)
+    }
+
+    /// The time limit makes the test fail instead of waiting forever if the download is not stopped.
+    @Test(.timeLimit(.minutes(1)))
+    func aDownloadThatTakesTooLongIsStoppedAndCanBeTriedAgain() async {
+        let timer = FakeTimer()
+        timer.isTimeUp = true
+        let viewModel = viewModel(.new(dogID: bella.id), timer: timer)
+        await viewModel.load()
+        viewModel.draft.amount = "95"
+        viewModel.draft.category = .vet
+
+        await viewModel.addReceipt { [photo] in
+            if await timer.isTimeUp { await waitUntilCancelled() }
+            return photo
+        }
+        #expect(timer.limits == [.seconds(30)])
+        #expect(viewModel.message == .photoFailed)
+        #expect(viewModel.draft.receipt == nil)
+        #expect(!viewModel.isAddingReceipt)
+        #expect(viewModel.canSave)
+
+        timer.isTimeUp = false
+        await viewModel.retry()
+        #expect(viewModel.draft.receipt == FakePhotoCompressor.compressed(photo))
+    }
+
+    @Test func aSavedReceiptIsLoadedAndKept() async {
+        let (expense, repository) = savedReceipt()
+        let viewModel = viewModel(.edit(expense.id), repository)
+        #expect(!viewModel.hasSavedReceipt)
+
+        await viewModel.load()
+        #expect(viewModel.draft.receipt == photo)
+        #expect(viewModel.hasSavedReceipt)
+
+        await viewModel.save()
+        #expect(repository.receiptChanges == [.keep])
+    }
+
+    @Test func aSavedReceiptIsRemovedWhenTheExpenseIsSaved() async {
+        let (expense, repository) = savedReceipt()
+        let viewModel = viewModel(.edit(expense.id), repository)
+        await viewModel.load()
+
+        viewModel.removeReceipt()
+        #expect(viewModel.draft.receipt == nil)
+        #expect(repository.receipts[expense.id] == photo)
+        // It is still there if the expense is deleted instead.
+        #expect(viewModel.hasSavedReceipt)
+
+        await viewModel.save()
+        #expect(repository.receiptChanges == [.remove])
+        #expect(repository.expenses.first?.hasReceipt == false)
+    }
+
+    @Test func aSavedReceiptCanBeReplaced() async {
+        let (expense, repository) = savedReceipt()
+        let viewModel = viewModel(.edit(expense.id), repository)
+        await viewModel.load()
+
+        viewModel.removeReceipt()
+        await viewModel.addReceipt { [otherPhoto] in otherPhoto }
+        await viewModel.save()
+
+        #expect(repository.receipts[expense.id] == FakePhotoCompressor.compressed(otherPhoto))
+    }
+
+    /// The form would say that there is no receipt.
+    @Test func anExpenseCannotBeEditedWhenItsReceiptCannotBeRead() async {
+        let (expense, repository) = savedReceipt()
+        repository.receiptError = .loadFailed
+        let viewModel = viewModel(.edit(expense.id), repository)
+
+        await viewModel.load()
+        #expect(viewModel.state == .failed)
+
+        repository.receiptError = nil
+        await viewModel.load()
+        #expect(viewModel.draft.receipt == photo)
+    }
+
+    private func savedReceipt() -> (Expense, FakeExpenseRepository) {
+        var expense = Expense.example("Checkup", dog: bella)
+        expense.hasReceipt = true
+        let repository = FakeExpenseRepository([expense])
+        repository.receipts = [expense.id: photo]
+        return (expense, repository)
+    }
+
     private func viewModel(
         _ mode: ExpenseFormMode,
-        _ repository: FakeExpenseRepository = FakeExpenseRepository()
+        _ repository: FakeExpenseRepository = FakeExpenseRepository(),
+        compressor: FakePhotoCompressor = FakePhotoCompressor(),
+        timer: FakeTimer = FakeTimer()
     ) -> ExpenseFormViewModel {
         let now = now
         return ExpenseFormViewModel(
             dogRepository: FakeDogRepository([sigge, molly, bella]),
             expenseRepository: repository,
+            photoCompressor: compressor,
             mode: mode,
             now: { now },
+            wait: { try await timer.wait($0) },
             locale: Locale(identifier: "sv_SE")
         )
     }

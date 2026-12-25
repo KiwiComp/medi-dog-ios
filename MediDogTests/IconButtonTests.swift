@@ -12,17 +12,19 @@ import Testing
 
 @MainActor
 struct IconButtonTests {
-    @Test(arguments: [DynamicTypeSize.large, .accessibility5], [true, false])
-    func isAlwaysTheSameSize(textSize: DynamicTypeSize, hasSurface: Bool) {
-        let button = IconButton(icon: .pencil, label: "Edit", hasSurface: hasSurface) {}
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5], IconButton.Style.allCases)
+    func isAlwaysTheSameSize(textSize: DynamicTypeSize, style: IconButton.Style) {
+        let button = IconButton(icon: .pencil, label: "Edit", style: style) {}
+        let side = side(of: style)
 
-        #expect(size(of: button, textSize: textSize) == CGSize(width: 44, height: 44))
+        #expect(size(of: button, textSize: textSize) == CGSize(width: side, height: side))
     }
 
-    @Test(arguments: [true, false], ColorScheme.allCases)
-    func disabledIconFades(hasSurface: Bool, colorScheme: ColorScheme) throws {
-        let button = IconButton(icon: .pencil, label: "Edit", hasSurface: hasSurface) {}
-        let icon = CGRect(x: 12, y: 12, width: 20, height: 20)
+    @Test(arguments: IconButton.Style.allCases, ColorScheme.allCases)
+    func disabledIconFades(style: IconButton.Style, colorScheme: ColorScheme) throws {
+        let button = IconButton(icon: .pencil, label: "Edit", style: style) {}
+        let start = (side(of: style) - 20) / 2
+        let icon = CGRect(x: start, y: start, width: 20, height: 20)
 
         let enabled = try RenderedView(button, colorScheme: colorScheme).contrast(in: icon)
         let disabled = try RenderedView(button.disabled(true), colorScheme: colorScheme)
@@ -31,4 +33,6 @@ struct IconButtonTests {
         #expect(disabled > 0)
         #expect(disabled < enabled / 2)
     }
+
+    private func side(of style: IconButton.Style) -> CGFloat { style == .square ? 64 : 44 }
 }

@@ -17,26 +17,39 @@ public struct ExpenseDraft: Equatable, Sendable {
     public var dogIDs: Set<UUID>
     public var date: CalendarDay
     public var note = ""
+    /// The photo of the receipt. `nil` when there is none.
+    public var receipt: Data?
 
     /// The date that is already saved. It can be later than today if the clock has been changed.
     private let savedDate: CalendarDay?
+    private let savedReceipt: Data?
 
     public init(date: CalendarDay, dogIDs: Set<UUID> = []) {
         self.date = date
         self.dogIDs = dogIDs
         savedDate = nil
+        savedReceipt = nil
     }
 
-    public init(_ details: ExpenseDetails, locale: Locale) {
+    /// - Parameter receipt: The photo that is already saved, if there is one.
+    public init(_ details: ExpenseDetails, receipt: Data?, locale: Locale) {
         amount = MoneyInput.text(for: details.amount, locale: locale)
         category = details.category
         dogIDs = details.dogIDs
         date = details.date
         note = details.note
+        self.receipt = receipt
         savedDate = details.date
+        savedReceipt = receipt
     }
 
     public var amountInput: MoneyInput { MoneyInput(text: amount) }
+
+    /// What to do with the receipt when an expense that already exists is saved.
+    public var receiptChange: ReceiptChange {
+        if receipt == savedReceipt { return .keep }
+        return receipt.map(ReceiptChange.replace) ?? .remove
+    }
 
     /// Adds a dog, or removes it if it is already chosen.
     public mutating func toggleDog(id: UUID) {

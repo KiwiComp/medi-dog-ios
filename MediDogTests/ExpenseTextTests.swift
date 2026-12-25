@@ -8,6 +8,7 @@
 import AppDomain
 import Foundation
 import Testing
+import UIKit
 
 @testable import MediDog
 
@@ -20,6 +21,15 @@ struct ExpenseTextTests {
         #expect(Set(names).count == names.count)
         #expect(names.allSatisfy { !$0.contains("expense_category.") })
         #expect(icons.indices.allSatisfy { icons.firstIndex(of: icons[$0]) == $0 })
+    }
+
+    @Test(arguments: ExpenseCategory.allCases)
+    func everyCategoryHasItsIconInTwoSizes(category: ExpenseCategory) {
+        let size = UIImage(resource: category.icon.resource).size
+        let smallSize = UIImage(resource: category.smallIcon.resource).size
+
+        #expect(size == CGSize(width: AppIconSize.lg, height: AppIconSize.lg))
+        #expect(smallSize == CGSize(width: AppIconSize.sm, height: AppIconSize.sm))
     }
 
     @Test func theCategoryIsTheTitleWithoutANote() {

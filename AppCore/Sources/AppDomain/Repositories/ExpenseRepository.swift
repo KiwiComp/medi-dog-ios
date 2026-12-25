@@ -12,7 +12,11 @@ public protocol ExpenseRepository: Sendable {
     func observeExpenses() async -> AsyncThrowingStream<[Expense], any Error>
     /// `nil` if there is no such expense.
     func expense(id: UUID) async throws -> Expense?
-    func addExpense(_ details: ExpenseDetails) async throws
-    func updateExpense(id: UUID, details: ExpenseDetails) async throws
+    /// The photo of the receipt. `nil` if there is no receipt, or no such expense.
+    func receiptPhoto(expenseID: UUID) async throws -> Data?
+    /// - Parameter receipt: The photo of the receipt, if there is one.
+    func addExpense(_ details: ExpenseDetails, receipt: Data?) async throws
+    func updateExpense(id: UUID, details: ExpenseDetails, receipt: ReceiptChange) async throws
+    /// Also deletes the receipt.
     func deleteExpense(id: UUID) async throws
 }

@@ -22,6 +22,7 @@ enum AppColor {
     static let danger = Color(light: 0x9A2F0D, dark: 0xB5401A)
     static let missed = Color(light: 0xB93C14, dark: 0xC8451A)
     static let bar = Color(light: 0x2A2A2D, dark: 0xB4B4BA)
+    static let paper = Color(light: 0xFBFBF9, dark: 0xBDBDC2)
 
     // Text and lines
     static let text = Color(light: 0x1B1B1D, dark: 0xDEDEE2)
@@ -32,6 +33,7 @@ enum AppColor {
     static let onDanger = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
     static let onTile = Color(light: 0xF4F4F5, dark: 0xDEDEE2)
     static let error = Color(light: 0x9A2F0D, dark: 0xFF8F66)
+    static let onPaper = Color(light: 0x5A5A5F, dark: 0x37373A)
     static let line = Color(light: 0xB4B4B9, dark: 0x48484C)
     static let handle = Color(light: 0xA4A4A9, dark: 0x6A6A6F)
 

@@ -51,13 +51,35 @@ struct DataLayerTests {
         }
 
         for details in saved {
-            try await dataLayer(store).expenseRepository.addExpense(details)
+            try await dataLayer(store).expenseRepository.addExpense(details, receipt: nil)
         }
 
         var updates = try await dataLayer(store).expenseRepository.observeExpenses()
             .makeAsyncIterator()
         let expenses = try #require(try await updates.next()).map(\.details)
         #expect(expenses.sorted { $0.amount < $1.amount } == saved)
+    }
+
+    @Test func aReceiptIsStillThereWhenTheStoreIsOpenedAgain() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = folder.appending(path: "Test.store")
+        try await dataLayer(store).dogRepository.addDog(DogDetails(name: "Bella"))
+        let dogIDs = Set(try await dogs(in: dataLayer(store)).map(\.id))
+        let details = ExpenseDetails(
+            amount: 95, category: .vet, dogIDs: dogIDs,
+            date: CalendarDay(year: 2026, month: 12, day: 31))
+        // As large as a real photo, since small data is stored in another way than large data.
+        let photo = Data((0..<1_000_000).map { UInt8(truncatingIfNeeded: $0 / 7) })
+
+        try await dataLayer(store).expenseRepository.addExpense(details, receipt: photo)
+
+        let repository = try dataLayer(store).expenseRepository
+        var updates = await repository.observeExpenses().makeAsyncIterator()
+        let expense = try #require(try await updates.next()?.first)
+        #expect(expense.hasReceipt)
+        #expect(try await repository.receiptPhoto(expenseID: expense.id) == photo)
     }
 
     @Test func storeThatCannotBeOpenedIsLeftAsItIs() throws {

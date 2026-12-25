@@ -32,18 +32,32 @@ struct ExpensesContent: Equatable {
 
     func dogName(id: UUID?) -> String? { dogs.first { $0.id == id }?.details.name }
 
-    /// The category. Before it, which dogs the expense is for when all dogs are shown, or the whole
-    /// amount when the dog that is shown only has a part of it.
+    /// The day. After it, which dogs the expense is for when all dogs are shown, or the whole amount
+    /// when the dog that is shown only has a part of it.
     func detail(_ details: ExpenseDetails) -> String {
-        let category = details.category.name
+        let day = details.date.dayAndMonth
         if dogID == nil {
-            return "\(dogs.title(ids: details.dogIDs)), \(category.localizedLowercase)"
+            let title = dogs.title(ids: details.dogIDs)
+            // The name of a dog keeps its capital letter in the middle of the text.
+            let isAllDogs = dogs.areAllDogs(details.dogIDs)
+            return "\(day), \(isAllDogs ? title.localizedLowercase : title)"
         }
         if details.dogIDs.count > 1 {
-            return String(
-                localized: "expenses.share \(details.amountText) \(category.localizedLowercase)")
+            return String(localized: "expenses.share \(day) \(details.amountText)")
         }
-        return category
+        return day
+    }
+
+    /// What VoiceOver reads for an expense, with words for the icons of the category and the receipt.
+    func accessibilityLabel(_ expense: Expense) -> String {
+        let details = expense.details
+        let amount = details.amount(dogID: dogID).amountText
+        var parts = [details.title, "\(amount) \(String(localized: "common.kronor"))"]
+        // Without a note, the title is already the category.
+        if !details.note.isEmpty { parts.append(details.category.name) }
+        parts.append(detail(details))
+        if expense.hasReceipt { parts.append(String(localized: "expenses.receipt")) }
+        return parts.joined(separator: ", ")
     }
 }
 
@@ -189,10 +203,12 @@ private struct ExpenseList: View {
                     LazyVStack(spacing: 0) {
                         ForEach(content.expenses) { expense in
                             ListRow(
-                                day: String(expense.details.date.day),
+                                icon: expense.details.category.icon,
                                 title: expense.details.title,
                                 detail: content.detail(expense.details),
-                                amount: expense.details.amount(dogID: content.dogID).amountText
+                                hasReceipt: expense.hasReceipt,
+                                amount: expense.details.amount(dogID: content.dogID).amountText,
+                                accessibilityLabel: content.accessibilityLabel(expense)
                             ) { onOpenExpense(expense.id) }
                         }
                     }
@@ -266,6 +282,7 @@ private struct ExpenseList: View {
                         date: CalendarDay(year: 2026, month: month.month, day: 24 - index),
                         note: example.note
                     ),
+                    hasReceipt: index < 2,
                     createdAt: .distantPast,
                     updatedAt: .distantPast
                 )

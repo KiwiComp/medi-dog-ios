@@ -14,6 +14,7 @@ import SwiftData
 public struct DataLayer: Sendable {
     public let dogRepository: any DogRepository
     public let expenseRepository: any ExpenseRepository
+    public let photoCompressor: any PhotoCompressor
 
     /// Throws when the store cannot be opened. Nothing in it is deleted or replaced.
     public init() throws {
@@ -36,5 +37,6 @@ public struct DataLayer: Sendable {
         let database = Database(modelContainer: container)
         dogRepository = SwiftDataDogRepository(database: database, now: now)
         expenseRepository = SwiftDataExpenseRepository(database: database, now: now)
+        photoCompressor = ImageIOPhotoCompressor()
     }
 }

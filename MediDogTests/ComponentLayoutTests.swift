@@ -110,10 +110,50 @@ struct ComponentLayoutTests {
                 == height(of: menu([0, 1, 2]), width: AppWidth.xxl))
     }
 
-    @Test func aRowWithADayIsAsTallAsOtherRows() {
-        let row = ListRow(day: "24", title: "Food", detail: "Bella", amount: "1,450.00") {}
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5])
+    func aLightTileIsAlwaysTheSameSize(textSize: DynamicTypeSize) {
+        let side = AppTileSize.sm
 
-        #expect(height(of: row) == AppControlSize.row)
+        #expect(
+            size(of: LightTile(icon: .food), textSize: textSize)
+                == CGSize(width: side, height: side))
+    }
+
+    @Test(arguments: [true, false])
+    func aRowWithAnIconIsAsTallAsOtherRows(hasReceipt: Bool) {
+        #expect(height(of: row(detail: "Dec 21", hasReceipt: hasReceipt)) == AppControlSize.row)
+    }
+
+    /// The text is cut off instead.
+    @Test func aRowAlwaysHasSpaceForTheReceipt() throws {
+        let long = "Dec 21, Bartholomew the Great and Bartholomew the Small"
+
+        func paper(_ detail: String, hasReceipt: Bool) throws -> Int {
+            let view = try RenderedView(
+                row(detail: detail, hasReceipt: hasReceipt), width: Self.rowWidth)
+            #expect(view.size == CGSize(width: Self.rowWidth, height: AppControlSize.row))
+            // Nothing else in the row is as bright as the paper.
+            return stride(from: 0, to: view.size.height, by: 1).reduce(0) { count, y in
+                count
+                    + stride(from: 0, to: view.size.width, by: 1).count {
+                        view.pixel(x: $0, y: y).brightness > 247
+                    }
+            }
+        }
+
+        let short = try paper("Dec 21", hasReceipt: true)
+        #expect(short > 50)
+        #expect(abs(try paper(long, hasReceipt: true) - short) < 20)
+        #expect(try paper(long, hasReceipt: false) == 0)
+    }
+
+    private static let rowWidth: CGFloat = 280
+
+    private func row(detail: String, hasReceipt: Bool) -> some View {
+        ListRow(
+            icon: .food, title: "Dry food", detail: detail, hasReceipt: hasReceipt,
+            amount: "1,450.00", accessibilityLabel: "Dry food"
+        ) {}
     }
 
     @Test(arguments: ["Choose", "Bartholomew the Great"])
