@@ -8,11 +8,12 @@
 import AppDomain
 import SwiftUI
 
-/// The sheet that shows an expense.
+/// Shows an expense, on top of the tabs.
 struct ExpenseDetailRoute: View {
     @State private var viewModel: ExpenseDetailViewModel
     @State private var attempt = 0
     @State private var isReceiptOpen = false
+    private let onBack: () -> Void
     private let onEdit: () -> Void
     private let onDeleted: () -> Void
 
@@ -20,6 +21,7 @@ struct ExpenseDetailRoute: View {
         id: UUID,
         dogRepository: any DogRepository,
         expenseRepository: any ExpenseRepository,
+        onBack: @escaping () -> Void,
         onEdit: @escaping () -> Void,
         onDeleted: @escaping () -> Void
     ) {
@@ -28,6 +30,7 @@ struct ExpenseDetailRoute: View {
             dogRepository: dogRepository,
             expenseRepository: expenseRepository
         )
+        self.onBack = onBack
         self.onEdit = onEdit
         self.onDeleted = onDeleted
     }
@@ -35,6 +38,7 @@ struct ExpenseDetailRoute: View {
     var body: some View {
         ExpenseDetailScreen(
             state: viewModel.state,
+            onBack: onBack,
             onOpenReceipt: { isReceiptOpen = true },
             onRetryReceipt: { Task { await viewModel.loadReceipt() } },
             onEdit: onEdit,

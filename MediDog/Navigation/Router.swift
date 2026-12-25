@@ -8,22 +8,19 @@
 import Foundation
 import Observation
 
-/// Which tab is selected and which sheets are open. No screen is pushed on top of another one yet,
-/// so there is no path.
+/// Which tab is selected, which views are open on top of the tabs and which sheet is open.
 @MainActor
 @Observable
 final class Router {
     /// `nil` until it is known where the app starts.
     private(set) var tab: AppTab?
+    /// The views that cover the tabs and the tab bar, with the one that the user sees last. The tab
+    /// cannot be changed while there is one, so the tabs share the path.
+    ///
+    /// Only `RootView` sets it directly, for the binding that changes it when the user swipes back.
+    var path: [Destination] = []
     /// Only `RootView` sets it directly, for the binding that closes the sheet.
-    var sheet: Destination? {
-        didSet {
-            // Nothing can be above a sheet that is closed.
-            if sheet == nil { upperSheet = nil }
-        }
-    }
-    /// A sheet above `sheet`. Only `RootView` sets it directly, as above.
-    var upperSheet: Destination?
+    var sheet: Destination?
     /// The dog that the Expenses tab should show, until the tab has done it.
     private(set) var requestedExpensesDogID: UUID?
 
@@ -47,25 +44,25 @@ final class Router {
         requestedExpensesDogID = nil
     }
 
+    /// Opens a view on top of the tabs. Does nothing if the user already sees it, as after two quick
+    /// taps.
+    func open(_ destination: Destination) {
+        guard path.last != destination else { return }
+        path.append(destination)
+    }
+
+    /// Goes back from a view, and from everything that has been opened from it. Does nothing if it
+    /// is already closed.
+    func close(_ destination: Destination) {
+        guard let index = path.lastIndex(of: destination) else { return }
+        path.removeSubrange(index...)
+    }
+
     func present(_ destination: Destination) {
         sheet = destination
     }
 
-    /// Opens a sheet above the one that is open. The user comes back to the first one.
-    func presentAbove(_ destination: Destination) {
-        upperSheet = destination
-    }
-
-    /// Closes the sheet that the user sees.
     func dismissSheet() {
-        if upperSheet != nil {
-            upperSheet = nil
-        } else {
-            sheet = nil
-        }
-    }
-
-    func dismissAllSheets() {
         sheet = nil
     }
 }

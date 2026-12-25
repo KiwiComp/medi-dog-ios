@@ -50,7 +50,7 @@ struct ExpenseDetailViewModelTests {
                 == .content(ExpenseDetailContent(details: changed.details, dogs: dogs)))
     }
 
-    @Test func aDeletedExpenseIsStillShownWhileTheSheetCloses() async {
+    @Test func aDeletedExpenseIsStillShownWhileTheViewCloses() async {
         let expense = Expense.example("Checkup", dog: bella)
         let repository = FakeExpenseRepository([expense])
         let viewModel = viewModel(expense, repository)

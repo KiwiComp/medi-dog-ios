@@ -166,6 +166,7 @@
                     icon("previous", .previous)
                     icon("next", .next)
                     icon("chevronUpDown", .chevronUpDown)
+                    icon("chevronLeft", .chevronLeft)
                     icon("chevronRight", .chevronRight)
                     icon("check", .check)
                     icon("checkSmall", .checkSmall)

@@ -21,6 +21,7 @@ struct AppIcon: Equatable {
     static let previous = AppIcon(resource: .AppIcon.previous)
     static let next = AppIcon(resource: .AppIcon.next)
     static let chevronUpDown = AppIcon(resource: .AppIcon.chevronUpDown)
+    static let chevronLeft = AppIcon(resource: .AppIcon.chevronLeft)
     static let chevronRight = AppIcon(resource: .AppIcon.chevronRight)
     static let check = AppIcon(resource: .AppIcon.check)
     static let checkSmall = AppIcon(resource: .AppIcon.checkSmall)

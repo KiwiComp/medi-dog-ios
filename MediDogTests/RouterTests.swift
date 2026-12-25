@@ -58,43 +58,72 @@ struct RouterTests {
         #expect(router.sheet == nil)
     }
 
-    @Test func aSheetAboveAnotherIsClosedFirst() {
+    @Test func opensAViewOnTopOfTheTabAndGoesBack() {
         let router = Router()
         let id = UUID()
-        router.present(.expense(id))
+        router.open(.expenses)
+        #expect(router.path == [])
 
-        router.presentAbove(.editExpense(id))
-        #expect(router.sheet == .expense(id))
-        #expect(router.upperSheet == .editExpense(id))
-
-        router.dismissSheet()
-        #expect(router.sheet == .expense(id))
-        #expect(router.upperSheet == nil)
-
-        router.dismissSheet()
+        router.open(.expense(id))
+        #expect(router.path == [.expense(id)])
         #expect(router.sheet == nil)
+
+        router.close(.expense(id))
+        #expect(router.path == [])
+        #expect(router.tab == .expenses)
     }
 
-    @Test func allSheetsCanBeClosedTogether() {
+    /// Two quick taps on a row would otherwise open the same expense twice.
+    @Test func theSameViewIsOnlyOpenedOnce() {
         let router = Router()
-        router.present(.expense(UUID()))
-        router.presentAbove(.editExpense(UUID()))
+        let id = UUID()
+        let other = UUID()
 
-        router.dismissAllSheets()
+        router.open(.expense(id))
+        router.open(.expense(id))
+        #expect(router.path == [.expense(id)])
 
-        #expect(router.sheet == nil)
-        #expect(router.upperSheet == nil)
+        router.open(.expense(other))
+        #expect(router.path == [.expense(id), .expense(other)])
     }
 
-    /// The sheet above would otherwise be there the next time that a sheet is opened.
-    @Test func draggingDownTheLowerSheetAlsoClosesTheOneAbove() {
+    /// Both the detail view and the sheet above it notice that an expense has been deleted.
+    @Test func closingAViewTwiceKeepsTheOnesBelowIt() {
         let router = Router()
-        router.present(.expense(UUID()))
-        router.presentAbove(.editExpense(UUID()))
+        let id = UUID()
+        let other = UUID()
+        router.open(.expense(other))
+        router.open(.expense(id))
 
-        router.sheet = nil
+        router.close(.expense(id))
+        router.close(.expense(id))
 
-        #expect(router.upperSheet == nil)
+        #expect(router.path == [.expense(other)])
+    }
+
+    @Test func closingAViewAlsoClosesWhatWasOpenedFromIt() {
+        let router = Router()
+        let id = UUID()
+        router.open(.expense(id))
+        router.open(.expense(UUID()))
+
+        router.close(.expense(id))
+
+        #expect(router.path == [])
+    }
+
+    @Test func closingASheetGoesBackToTheViewBelowIt() {
+        let router = Router()
+        let id = UUID()
+        router.open(.expense(id))
+        router.present(.editExpense(id))
+        #expect(router.sheet == .editExpense(id))
+        #expect(router.path == [.expense(id)])
+
+        router.dismissSheet()
+
+        #expect(router.sheet == nil)
+        #expect(router.path == [.expense(id)])
     }
 
     @Test func opensTheExpensesOfADogOnce() {

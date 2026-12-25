@@ -7,14 +7,17 @@
 
 import SwiftUI
 
-/// What the screens in the tabs have in common: the margins, and an `ActionBar` that stays at the
-/// bottom. The content fills the height. It only scrolls when it does not fit, as on a small iPhone
-/// or with large text.
+/// What the screens have in common: the margins, and an `ActionBar` that stays at the bottom. The
+/// content fills the height. It only scrolls when it does not fit, as on a small iPhone or with
+/// large text.
 struct ScreenLayout<Content: View, Bar: View>: View {
     /// Not `nil` when the last view in the content is a list in a `ScrollView` of its own. What is
     /// above the list stays in place while the list has at least this height. With less space than
     /// that, and with the largest texts, everything scrolls together.
     var minListHeight: CGFloat? = nil
+    /// `false` when the screen covers the tab bar, so that the `ActionBar` is at the bottom of the
+    /// device.
+    var isAboveTabBar = true
     @ViewBuilder let content: Content
     @ViewBuilder let bar: Bar
 
@@ -40,8 +43,9 @@ struct ScreenLayout<Content: View, Bar: View>: View {
             }
             bar
                 .padding(.horizontal, AppSpacing.sm)
-                .padding(.bottom, AppSpacing.lg)
+                .padding(.bottom, isAboveTabBar ? AppSpacing.lg : AppSpacing.xxl)
         }
+        .ignoresSafeArea(.container, edges: isAboveTabBar ? [] : .bottom)
     }
 
     /// Hides what has scrolled up behind the clock. Not there from the start, since the shadow of the

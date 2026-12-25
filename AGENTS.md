@@ -37,4 +37,4 @@ The instructions are in `.claude/skills/<name>/SKILL.md`. If your tool does not 
 
 Lasting deviations from `docs/agents/`, including the code structure in `docs/agents/architecture-principles.md`, that the developer has approved for this project, each with its reason.
 
-- None
+- **One path for all tabs:** `Router` holds one path, not one per tab. The views in it cover the tab bar, so the user cannot change tab while one is open.

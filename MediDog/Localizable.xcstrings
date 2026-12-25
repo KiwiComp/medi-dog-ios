@@ -1416,6 +1416,23 @@
         }
       }
     },
+    "expense_detail.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to Expenses"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillbaka till Utgifter"
+          }
+        }
+      }
+    },
     "expense_detail.edit" : {
       "extractionState" : "manual",
       "localizations" : {
