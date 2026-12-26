@@ -7,7 +7,6 @@
 
 import AppDomain
 import Foundation
-import SwiftData
 import Testing
 
 @testable import AppData
@@ -27,10 +26,7 @@ struct DogRepositoryTests {
 
     init() throws {
         let clock = clock
-        repository = try DataLayer(
-            configuration: ModelConfiguration(isStoredInMemoryOnly: true),
-            now: { clock.now }
-        ).dogRepository
+        repository = try TestStore.dataLayer(now: { clock.now }).dogRepository
     }
 
     @Test func addedDogReachesAnActiveObservation() async throws {
