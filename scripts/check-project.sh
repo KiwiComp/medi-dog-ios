@@ -100,6 +100,11 @@ report "NavigationView and NavigationLink are not used" "$found"
 found=$(search -rnE --include='*.swift' "${import}XCTest" "${app}Tests" AppCore/Tests)
 report "only UI tests use XCTest" "$found"
 
+# TestStore opens one store at a time, since Core Data can crash when several are opened at once.
+found=$(search -rnE --include='*.swift' '\b(ModelContainer|DataLayer)(\.init)? *\(' AppCore/Tests \
+    | search -v '/TestStore\.swift:')
+report "only TestStore opens a store in the tests" "$found"
+
 found=$(search -rnE --include='*.swift' '\bu?sleep *\(' \
     "${app}Tests" "${app}UITests" AppCore/Tests)
 report "no test waits with sleep" "$found"

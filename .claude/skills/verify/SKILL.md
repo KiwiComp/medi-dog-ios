@@ -46,9 +46,9 @@ simulator or a Mac app, and are only run here.
 2. Project rules and translations: `scripts/check-project.sh`
 
    It checks what each layer imports and uses, that `NavigationLink` and APIs older than Observation
-   are not used, that the tests do not use `sleep` and that only the UI tests use XCTest. Each line it
-   prints under `FAILED` is a failure: code that breaks the rule, or the key of a text that lacks a
-   finished translation.
+   are not used, that the tests do not use `sleep`, that only the UI tests use XCTest and that only
+   `TestStore` opens a store in the package's tests. Each line it prints under `FAILED` is a failure:
+   code that breaks the rule, or the key of a text that lacks a finished translation.
 
    The script does not find everything, so also check the changed Swift files (find them as in
    check 7):

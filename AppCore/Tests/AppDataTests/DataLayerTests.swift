@@ -94,7 +94,7 @@ struct DataLayerTests {
     }
 
     private func dataLayer(_ store: URL) throws -> DataLayer {
-        try DataLayer(configuration: ModelConfiguration(url: store), now: { Date() })
+        try TestStore.dataLayer(configuration: ModelConfiguration(url: store))
     }
 
     private func dogs(in dataLayer: DataLayer) async throws -> [Dog] {

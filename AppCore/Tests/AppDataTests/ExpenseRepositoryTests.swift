@@ -7,7 +7,6 @@
 
 import AppDomain
 import Foundation
-import SwiftData
 import Testing
 
 @testable import AppData
@@ -21,10 +20,7 @@ struct ExpenseRepositoryTests {
 
     init() throws {
         let clock = clock
-        let dataLayer = try DataLayer(
-            configuration: ModelConfiguration(isStoredInMemoryOnly: true),
-            now: { clock.now }
-        )
+        let dataLayer = try TestStore.dataLayer(now: { clock.now })
         dogRepository = dataLayer.dogRepository
         repository = dataLayer.expenseRepository
     }

@@ -182,5 +182,6 @@ A test must be able to fail when the behavior it tests breaks. Verify that the s
 - Screens, Routes, the `switch` in `RootView` and wrappers around system services have no automated tests, so keep logic out of them. Preview the Screens, and list what should be tested by hand.
 - Do not add anything to the app that only tests need, and do not make anything less private for a test. Test private code through the code that uses it.
 - If that is not enough, and the logic has a responsibility of its own, make it a type of its own that shows only what its user in the app needs, such as `ReceiptZoom`. The test uses the same functions as the app. Without UI, the type belongs in `AppDomain`.
+- Tests in `AppDataTests` open a store only through `TestStore`, which opens one at a time. Tests run in parallel, and Core Data can crash when several stores are opened at once.
 - Tests never wait with `Task.sleep`, never share state, and never use the network or real notifications.
 - A bug fix gets a regression test if the bug can be reproduced in a test.

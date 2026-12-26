@@ -26,11 +26,7 @@ struct DatabaseTests {
     private let database: Database
 
     init() throws {
-        let container = try ModelContainer(
-            for: TestItem.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-        )
-        database = Database(modelContainer: container)
+        database = Database(modelContainer: try TestStore.container(for: TestItem.self))
     }
 
     // The time limit makes the test fail instead of waiting forever if no update arrives.
