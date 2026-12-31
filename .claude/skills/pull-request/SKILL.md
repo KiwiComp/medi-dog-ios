@@ -1,6 +1,6 @@
 ---
 name: pull-request
-description: Commit the current changes, push the branch and open a pull request on GitHub. Use when the developer asks to create a pull request.
+description: Commit the current changes, push the branch, open a pull request on GitHub and take screenshots of changed UI. Use when the developer asks to create a pull request.
 model: claude-haiku-5-5
 disable-model-invocation: true
 ---
@@ -81,7 +81,7 @@ defaults in this skill:
   | `## Summary`      | Always. What changed in the branch.                                                                                                                            |
   | `## Verification` | Always. How the change was verified: build, app or service started locally, manual checks. If CI runs checks on the pull request, add one bullet naming them. |
   | `## Tests`        | Only if tests were run: each command and its result. Leave the heading out otherwise.                                                                          |
-  | `## Screenshots`  | Only if UI was added or changed. Don't take screenshots yourself: add the heading with `- TODO` and ask the developer in the report to add them.               |
+  | `## Screenshots`  | Only if something the user sees in the app has changed, see [Screenshots](#screenshots). Write `- TODO`: the developer adds the pictures.                      |
   | `## Notes`        | Only if something important is not covered above, such as something that could not be verified or needs follow-up. Leave the heading out otherwise.            |
 
 Example (the commands are illustrative; use the project's own):
@@ -103,11 +103,70 @@ Example (the commands are illustrative; use the project's own):
 - TODO
 ```
 
+## Screenshots
+
+The pictures show what has changed in the UI, so that nobody has to run the app to see it. Take them
+after the pull request is created or found. A problem here never stops the pull request: finish the
+pictures that work, and say in the report which ones are missing and why.
+
+### 1. Decide what to show
+
+- Read `git diff origin/<base>...HEAD` and list each view, and each state of it, that the user sees
+  differently or that is new. A changed text, color, icon or component counts, in the views where it is
+  most visible.
+- Leave out everything that cannot be seen: changed logic, tests, refactorings and documentation. If
+  the list is empty, take no pictures and skip the rest of this section.
+- Use an iPhone 17 Pro. Add an iPhone SE (3rd generation) only for a view where the change looks
+  different on a small screen, for example because something wraps or has to scroll.
+
+### 2. Prepare a temporary simulator
+
+Never use the developer's own simulators, since their data must not be changed or shown.
+
+- Create one and start it. Its UDID is `<id>` below:
+  `xcrun simctl create "MediDog screenshots" "iPhone 17 Pro"`, then `xcrun simctl bootstatus <id> -b`.
+- Find the app that the verify skill built: `BUILT_PRODUCTS_DIR` and `FULL_PRODUCT_NAME` in
+  `xcodebuild -showBuildSettings -scheme MediDog -destination 'platform=iOS Simulator,id=<id>'`. If it
+  is missing or older than the changes, build it with the verify skill's build command.
+- Install it and set the clock: `xcrun simctl install <id> <app>` and
+  `xcrun simctl status_bar <id> override --time 9:41 --batteryState charged --batteryLevel 100`.
+- Start it in English: `xcrun simctl launch <id> <bundle id> -AppleLanguages "(en)" -AppleLocale en_US`.
+  Use the same arguments after every restart.
+- Add made-up example data in English through the app, only what the pictures need. The first time the
+  keyboard opens, a new simulator shows a tip about typing over it. Tap Continue if a picture shows the
+  keyboard.
+
+### 3. Take the pictures
+
+- Create a new folder: `~/Desktop/MediDog-skarmdumpar/<branch>/`, with `/` in the branch name replaced
+  by `-`, such as `feat-camera-access`. If it exists, add `-2`, `-3` and so on. Never overwrite or
+  remove earlier pictures.
+- Open each view on the list with the iOS simulator tool. Take every picture in both light and dark
+  mode, without changing anything else in between. Wait two seconds (`sleep 2`) after each change of mode.
+  Otherwise the picture still shows the previous one:
+  1. `xcrun simctl ui <id> appearance light`
+  2. `xcrun simctl io <id> screenshot <folder>/01-new-expense-light.png`
+  3. `xcrun simctl ui <id> appearance dark`
+  4. `xcrun simctl io <id> screenshot <folder>/01-new-expense-dark.png`
+- File names are in English: a number, the view and its state, and the mode. Pictures from the iPhone SE
+  have `-small` before the mode: `01-new-expense-small-light.png`.
+- Look at every picture. It must show the right view in the right mode, and not a loading state or a
+  half-finished animation. Otherwise take it again.
+- Never add the pictures to Git, and never upload them.
+
+### 4. Clean up
+
+Delete only the simulators created in step 2, by their UDID: `xcrun simctl delete <id>`. Do it also when
+something above failed.
+
 ## Report
 
 Answer the developer with:
 
 - the branch and the commits that were pushed,
 - the pull request URL,
+- if pictures were taken: a clickable link to the folder with its full path, what each picture shows, and
+  that the developer needs to add them under `## Screenshots` in the pull request. If none were taken,
+  why, in one sentence,
 - anything that stopped or changed the steps above.
 
