@@ -1559,6 +1559,108 @@
         }
       }
     },
+    "expense_form.camera.choose_photo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose photo"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj bild"
+          }
+        }
+      }
+    },
+    "expense_form.camera_off.settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open iPhone settings"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öppna telefonens inställningar"
+          }
+        }
+      }
+    },
+    "expense_form.camera_off.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn it on in your iPhone’s settings to take photos of receipts. You can also choose a photo."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå på den i telefonens inställningar för att fota kvitton. Du kan också välja en bild."
+          }
+        }
+      }
+    },
+    "expense_form.camera_off.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The camera is turned off"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameran är avstängd"
+          }
+        }
+      }
+    },
+    "expense_form.camera_restricted.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It can’t be used on this iPhone. You can choose a photo instead."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den går inte att använda på den här telefonen. Du kan välja en bild i stället."
+          }
+        }
+      }
+    },
+    "expense_form.camera_restricted.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The camera is restricted"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameran är spärrad"
+          }
+        }
+      }
+    },
     "expense_form.choose" : {
       "extractionState" : "manual",
       "localizations" : {

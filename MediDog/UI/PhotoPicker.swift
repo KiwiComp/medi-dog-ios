@@ -8,29 +8,26 @@
 import PhotosUI
 import SwiftUI
 
-/// Where the user gets a photo from.
-enum PhotoSource {
-    case camera
-    case library
-}
-
 extension View {
-    /// Opens the camera or the user's photos while `source` has a value.
+    /// Opens the camera or the user's photos. Open only one of them at a time.
     ///
     /// - Parameter onPick: Gets a function that loads the photo. It can take a while, since the photo
     ///   may have to be downloaded from iCloud, and it can be called again if it fails.
     func photoPicker(
-        source: Binding<PhotoSource?>,
+        isCameraOpen: Binding<Bool>,
+        isLibraryOpen: Binding<Bool>,
         onPick: @escaping (@escaping @Sendable () async throws -> Data) -> Void
     ) -> some View {
-        modifier(PhotoPicker(source: source, onPick: onPick))
+        modifier(
+            PhotoPicker(isCameraOpen: isCameraOpen, isLibraryOpen: isLibraryOpen, onPick: onPick))
     }
 }
 
 private struct PhotoPicker: ViewModifier {
     private struct UnreadablePhoto: Error {}
 
-    @Binding var source: PhotoSource?
+    @Binding var isCameraOpen: Bool
+    @Binding var isLibraryOpen: Bool
     let onPick: (@escaping @Sendable () async throws -> Data) -> Void
 
     @State private var item: PhotosPickerItem?
@@ -38,7 +35,7 @@ private struct PhotoPicker: ViewModifier {
     func body(content: Content) -> some View {
         content
             .photosPicker(
-                isPresented: isOpen(.library),
+                isPresented: $isLibraryOpen,
                 selection: $item,
                 matching: .images,
                 // The photo is compressed later, so it does not have to be converted first.
@@ -55,9 +52,9 @@ private struct PhotoPicker: ViewModifier {
                     return photo
                 }
             }
-            .fullScreenCover(isPresented: isOpen(.camera)) {
+            .fullScreenCover(isPresented: $isCameraOpen) {
                 CameraView { photo in
-                    source = nil
+                    isCameraOpen = false
                     onPick {
                         // Only the first step. The compressor decides the size and the quality.
                         guard let photo = photo.jpegData(compressionQuality: 1) else {
@@ -66,16 +63,9 @@ private struct PhotoPicker: ViewModifier {
                         return photo
                     }
                 } onCancel: {
-                    source = nil
+                    isCameraOpen = false
                 }
                 .ignoresSafeArea()
             }
-    }
-
-    private func isOpen(_ source: PhotoSource) -> Binding<Bool> {
-        Binding(
-            get: { self.source == source },
-            set: { if !$0, self.source == source { self.source = nil } }
-        )
     }
 }

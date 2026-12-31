@@ -80,4 +80,30 @@ public struct ExpenseDraft: Equatable, Sendable {
             note: note.trimmingCharacters(in: .whitespacesAndNewlines)
         )
     }
+
+    /// What to keep if the app is closed before the expense is saved, whatever is missing or wrong.
+    ///
+    /// - Parameter expenseID: The expense that is being changed, or `nil` for a new one.
+    public func unsavedExpense(expenseID: UUID?) -> UnsavedExpense {
+        UnsavedExpense(
+            expenseID: expenseID,
+            amount: amount,
+            category: category,
+            dogIDs: dogIDs,
+            date: date,
+            note: note
+        )
+    }
+
+    /// Puts back what the user had filled in. Use it on a draft of the same expense, which knows what
+    /// is already saved.
+    public mutating func restore(_ expense: UnsavedExpense) {
+        amount = expense.amount
+        category = expense.category
+        dogIDs = expense.dogIDs
+        date = expense.date
+        note = expense.note
+        // The form had no receipt, so a saved one had been removed.
+        receipt = nil
+    }
 }

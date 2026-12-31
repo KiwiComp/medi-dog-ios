@@ -33,7 +33,9 @@ struct MediDogApp: App {
                 RootView(
                     dogRepository: dataLayer.dogRepository,
                     expenseRepository: dataLayer.expenseRepository,
-                    photoCompressor: dataLayer.photoCompressor
+                    unsavedExpenseRepository: dataLayer.unsavedExpenseRepository,
+                    photoCompressor: dataLayer.photoCompressor,
+                    cameraPermission: dataLayer.cameraPermission
                 )
             case .failed:
                 StartupFailedView { startup = .open() }
