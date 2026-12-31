@@ -32,7 +32,7 @@ The instructions are in `.claude/skills/<name>/SKILL.md`. If your tool does not 
 | `/new-feature` | Clarify, plan and implement a new feature | Developer only |
 | `/verify` | Check the project after every code change | Agent or developer |
 | `/review-changes` | Review the branch's changes for important problems | Developer only |
-| `/pull-request` | Commit, push and open a pull request | Developer only |
+| `/pull-request` | Commit, push, open a pull request and take screenshots of changed UI | Developer only |
 
 ## Approved deviations
 
