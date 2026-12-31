@@ -159,6 +159,68 @@ struct ExpenseDraftTests {
         #expect(Self.valid.details(today: Self.today) != nil)
     }
 
+    // MARK: Unsaved expense
+
+    /// The app starts the next day, with the only dog chosen from the start.
+    @Test func aNewExpenseIsPutBackAsItWasTyped() {
+        var draft = ExpenseDraft(date: Self.today)
+        draft.amount = "349,"
+        draft.category = .food
+        draft.dogIDs = [Self.dogID, UUID()]
+        draft.date = Self.today.moved(by: -1)
+        draft.note = " Tugg "
+        let unsaved = draft.unsavedExpense(expenseID: nil)
+        #expect(unsaved.expenseID == nil)
+
+        var restored = ExpenseDraft(date: Self.today.moved(by: 1), dogIDs: [Self.dogID])
+        #expect(restored != draft)
+        restored.restore(unsaved)
+
+        #expect(restored == draft)
+    }
+
+    /// The values that are saved must not come back.
+    @Test func whatWasRemovedFromASavedExpenseIsStillRemoved() throws {
+        var details = try #require(Self.valid.details(today: Self.today))
+        details.note = "Tuggben"
+        let saved = ExpenseDraft(details, receipt: Self.photo, locale: Self.locale)
+        var draft = saved
+        draft.amount = ""
+        draft.dogIDs = []
+        draft.note = ""
+        draft.receipt = nil
+        let expenseID = UUID()
+        let unsaved = draft.unsavedExpense(expenseID: expenseID)
+        #expect(unsaved.expenseID == expenseID)
+
+        var restored = saved
+        #expect(restored != draft)
+        restored.restore(unsaved)
+
+        #expect(restored == draft)
+        #expect(restored.receiptChange == .remove)
+    }
+
+    /// Otherwise the user could not save the expense after the app has been closed.
+    @Test func aSavedDateLaterThanTodayIsStillAllowed() {
+        let tomorrow = Self.today.moved(by: 1)
+        let saved = ExpenseDraft(
+            ExpenseDetails(amount: 5, category: .vet, dogIDs: [Self.dogID], date: tomorrow),
+            receipt: nil,
+            locale: Self.locale
+        )
+        var draft = saved
+        draft.amount = "10"
+
+        var restored = saved
+        restored.restore(draft.unsavedExpense(expenseID: UUID()))
+
+        let details = restored.details(today: Self.today)
+        #expect(details?.amount == 10)
+        #expect(details?.date == tomorrow)
+        #expect(restored.receiptChange == .keep)
+    }
+
     private static func dog(isArchived: Bool = false) -> Dog {
         Dog(
             details: DogDetails(name: "Dog"),

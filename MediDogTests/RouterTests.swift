@@ -126,6 +126,34 @@ struct RouterTests {
         #expect(router.path == [.expense(id)])
     }
 
+    @Test func reopensTheFormForANewExpense() {
+        let router = Router()
+        router.start(hasActiveDog: false)
+        #expect(router.tab == .dogs)
+        #expect(router.sheet == nil)
+
+        router.reopenExpenseForm(expenseID: nil)
+
+        #expect(router.tab == .expenses)
+        #expect(router.path == [])
+        #expect(router.sheet == .newExpense(dogID: nil))
+    }
+
+    @Test func reopensTheFormForASavedExpenseAboveItsDetailView() {
+        let router = Router()
+        let id = UUID()
+        router.start(hasActiveDog: false)
+        #expect(router.tab == .dogs)
+        #expect(router.path == [])
+
+        router.reopenExpenseForm(expenseID: id)
+        #expect(router.tab == .expenses)
+        #expect(router.sheet == .editExpense(id))
+
+        router.dismissSheet()
+        #expect(router.path == [.expense(id)])
+    }
+
     @Test func opensTheExpensesOfADogOnce() {
         let router = Router()
         let id = UUID()

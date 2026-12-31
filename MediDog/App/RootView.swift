@@ -12,7 +12,9 @@ import SwiftUI
 struct RootView: View {
     let dogRepository: any DogRepository
     let expenseRepository: any ExpenseRepository
+    let unsavedExpenseRepository: any UnsavedExpenseRepository
     let photoCompressor: any PhotoCompressor
+    let cameraPermission: any CameraPermission
 
     @State private var router = Router()
 
@@ -39,7 +41,7 @@ struct RootView: View {
             }
         }
         .sheet(item: $router.sheet) { route(for: $0) }
-        .task { router.start(hasActiveDog: await hasActiveDog()) }
+        .task { await start() }
     }
 
     @ViewBuilder
@@ -57,6 +59,15 @@ struct RootView: View {
         TabBar(items: AppTab.allCases.map(\.item), selection: selected) { router.open($0) }
             .padding(.horizontal, AppSpacing.sm)
             .padding(.bottom, AppSpacing.xxl)
+    }
+
+    /// Also opens the sheet for an expense again, if the app was closed before the user had saved it.
+    private func start() async {
+        let hasActiveDog = await hasActiveDog()
+        // The app starts as usual if this fails. The user can do nothing about it.
+        let unsaved = try? await unsavedExpenseRepository.unsavedExpense()
+        router.start(hasActiveDog: hasActiveDog)
+        if let unsaved { router.reopenExpenseForm(expenseID: unsaved.expenseID) }
     }
 
     /// `false` also when the dogs cannot be read, since the Dogs tab says so.
@@ -148,7 +159,9 @@ struct RootView: View {
         ExpenseFormRoute(
             dogRepository: dogRepository,
             expenseRepository: expenseRepository,
+            unsavedExpenseRepository: unsavedExpenseRepository,
             photoCompressor: photoCompressor,
+            cameraPermission: cameraPermission,
             mode: mode,
             now: { Date() },
             onSaved: { router.dismissSheet() },

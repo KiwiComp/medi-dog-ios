@@ -8,8 +8,8 @@
 import SwiftUI
 import UIKit
 
-/// The camera in iOS, for one photo that the user takes and approves. iOS asks for access to the
-/// camera the first time. The photo is not saved in Photos.
+/// The camera in iOS, for one photo that the user takes and approves. The photo is not saved in
+/// Photos. Open it only when the app may use the camera, since the picture is black otherwise.
 struct CameraView: UIViewControllerRepresentable {
     /// `false` when the device has no camera.
     static var isAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }

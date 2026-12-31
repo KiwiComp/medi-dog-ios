@@ -14,7 +14,9 @@ import SwiftData
 public struct DataLayer: Sendable {
     public let dogRepository: any DogRepository
     public let expenseRepository: any ExpenseRepository
+    public let unsavedExpenseRepository: any UnsavedExpenseRepository
     public let photoCompressor: any PhotoCompressor
+    public let cameraPermission: any CameraPermission
 
     /// Throws when the store cannot be opened. Nothing in it is deleted or replaced.
     public init() throws {
@@ -37,6 +39,9 @@ public struct DataLayer: Sendable {
         let database = Database(modelContainer: container)
         dogRepository = SwiftDataDogRepository(database: database, now: now)
         expenseRepository = SwiftDataExpenseRepository(database: database, now: now)
+        unsavedExpenseRepository = FileUnsavedExpenseRepository(
+            url: .applicationSupportDirectory.appending(path: "UnsavedExpense.json"))
         photoCompressor = ImageIOPhotoCompressor()
+        cameraPermission = AVCameraPermission()
     }
 }

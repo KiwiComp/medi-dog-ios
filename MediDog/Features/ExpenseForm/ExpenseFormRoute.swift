@@ -7,6 +7,7 @@
 
 import AppDomain
 import SwiftUI
+import UIKit
 
 /// The sheet for a new expense, or for changing or deleting one.
 struct ExpenseFormRoute: View {
@@ -14,15 +15,19 @@ struct ExpenseFormRoute: View {
     @State private var attempt = 0
     @State private var isDatePickerOpen = false
     @State private var isAskingToDelete = false
-    @State private var photoSource: PhotoSource?
+    @State private var isLibraryOpen = false
     @State private var isReceiptOpen = false
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     private let onSaved: () -> Void
     private let onDeleted: () -> Void
 
     init(
         dogRepository: any DogRepository,
         expenseRepository: any ExpenseRepository,
+        unsavedExpenseRepository: any UnsavedExpenseRepository,
         photoCompressor: any PhotoCompressor,
+        cameraPermission: any CameraPermission,
         mode: ExpenseFormMode,
         now: @escaping () -> Date,
         onSaved: @escaping () -> Void,
@@ -31,7 +36,9 @@ struct ExpenseFormRoute: View {
         self.viewModel = ExpenseFormViewModel(
             dogRepository: dogRepository,
             expenseRepository: expenseRepository,
+            unsavedExpenseRepository: unsavedExpenseRepository,
             photoCompressor: photoCompressor,
+            cameraPermission: cameraPermission,
             mode: mode,
             now: now,
             wait: { try await Task.sleep(for: $0) },
@@ -51,8 +58,8 @@ struct ExpenseFormRoute: View {
             isAddingReceipt: viewModel.isAddingReceipt,
             canTakePhoto: CameraView.isAvailable,
             canSave: viewModel.canSave,
-            onTakePhoto: { photoSource = .camera },
-            onChoosePhoto: { photoSource = .library },
+            onTakePhoto: { Task { await viewModel.takePhoto() } },
+            onChoosePhoto: { isLibraryOpen = true },
             onRemoveReceipt: { viewModel.removeReceipt() },
             onOpenReceipt: { isReceiptOpen = true },
             onSave: { Task { await viewModel.save() } },
@@ -66,13 +73,22 @@ struct ExpenseFormRoute: View {
         .onChange(of: viewModel.isDeleted) { _, isDeleted in
             if isDeleted { onDeleted() }
         }
-        .photoPicker(source: $photoSource) { load in
+        .onChange(of: viewModel.isInSettings) { _, isInSettings in
+            if isInSettings { openPhoneSettings() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await viewModel.returnFromSettings() } }
+        }
+        .photoPicker(isCameraOpen: $viewModel.isCameraOpen, isLibraryOpen: $isLibraryOpen) { load in
             Task { await viewModel.addReceipt(load) }
         }
         .fullScreenCover(isPresented: $isReceiptOpen) {
             if let photo = viewModel.draft.receipt {
                 ReceiptViewer(photo: photo) { isReceiptOpen = false }
             }
+        }
+        .confirmDialog(isPresented: hasCameraProblem) {
+            if let problem = viewModel.cameraProblem { cameraDialog(problem) }
         }
         .confirmDialog(isPresented: $isAskingToDelete) {
             ConfirmDialog(
@@ -91,5 +107,48 @@ struct ExpenseFormRoute: View {
             }
         }
         .userMessageAlert($viewModel.message) { Task { await viewModel.retry() } }
+    }
+
+    private var hasCameraProblem: Binding<Bool> {
+        Binding(
+            get: { viewModel.cameraProblem != nil },
+            set: { if !$0 { viewModel.cameraProblem = nil } }
+        )
+    }
+
+    /// Says why the user cannot take a photo, and what to do instead.
+    private func cameraDialog(_ problem: CameraProblem) -> some View {
+        let canBeTurnedOn = problem == .turnedOff
+        return ConfirmDialog(
+            title: canBeTurnedOn
+                ? String(localized: "expense_form.camera_off.title")
+                : String(localized: "expense_form.camera_restricted.title"),
+            text: canBeTurnedOn
+                ? String(localized: "expense_form.camera_off.text")
+                : String(localized: "expense_form.camera_restricted.text")
+        ) {
+            if canBeTurnedOn {
+                AppButton(title: String(localized: "expense_form.camera_off.settings")) {
+                    viewModel.cameraProblem = nil
+                    Task { await viewModel.openSettings() }
+                }
+            }
+            AppButton(
+                title: String(localized: "expense_form.camera.choose_photo"),
+                style: canBeTurnedOn ? .raised : .primary
+            ) {
+                viewModel.cameraProblem = nil
+                isLibraryOpen = true
+            }
+            AppButton(title: String(localized: "common.cancel"), style: .plain) {
+                viewModel.cameraProblem = nil
+            }
+        }
+    }
+
+    /// Opens the app's own page in the phone's settings, where the camera can be turned on.
+    private func openPhoneSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        openURL(url)
     }
 }

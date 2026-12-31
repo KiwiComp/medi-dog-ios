@@ -65,4 +65,19 @@ final class Router {
     func dismissSheet() {
         sheet = nil
     }
+
+    /// Opens the sheet for an expense again after the app has been closed, with the same views below
+    /// it as when the user opened it.
+    ///
+    /// - Parameter expenseID: `nil` for a new expense.
+    func reopenExpenseForm(expenseID: UUID?) {
+        open(.expenses)
+        if let expenseID {
+            open(.expense(expenseID))
+            present(.editExpense(expenseID))
+        } else {
+            // The form puts back the dogs that the user had chosen.
+            present(.newExpense(dogID: nil))
+        }
+    }
 }

@@ -228,6 +228,223 @@ struct ExpenseFormViewModelTests {
         #expect(repository.expenses.isEmpty)
     }
 
+    // MARK: Taking a photo
+
+    @Test(arguments: [true, false])
+    func theFirstAnswerDecidesWhetherTheCameraOpens(answer: Bool) async {
+        let viewModel = viewModel(
+            .new(dogID: bella.id),
+            camera: FakeCameraPermission(currentAccess: .notAsked, answer: answer)
+        )
+        #expect(!viewModel.isCameraOpen)
+
+        await viewModel.takePhoto()
+
+        #expect(viewModel.isCameraOpen == answer)
+        // The user has just said no, and does not have to be told why there is no camera.
+        #expect(viewModel.cameraProblem == nil)
+    }
+
+    /// The answer is the opposite of the access, so the test fails if the user is asked again.
+    @Test func opensTheCameraWhenItIsAllowed() async {
+        let viewModel = viewModel(
+            .new(dogID: bella.id),
+            camera: FakeCameraPermission(currentAccess: .allowed, answer: false)
+        )
+        #expect(!viewModel.isCameraOpen)
+
+        await viewModel.takePhoto()
+
+        #expect(viewModel.isCameraOpen)
+        #expect(viewModel.cameraProblem == nil)
+    }
+
+    /// The answer is the opposite of the access, so the test fails if the user is asked again.
+    @Test(arguments: [(CameraAccess.denied, CameraProblem.turnedOff), (.restricted, .restricted)])
+    func saysWhyTheCameraCannotBeUsed(access: CameraAccess, problem: CameraProblem) async {
+        let viewModel = viewModel(
+            .new(dogID: bella.id),
+            camera: FakeCameraPermission(currentAccess: access, answer: true)
+        )
+        #expect(viewModel.cameraProblem == nil)
+
+        await viewModel.takePhoto()
+
+        #expect(viewModel.cameraProblem == problem)
+        #expect(!viewModel.isCameraOpen)
+    }
+
+    // MARK: Opening the phone's settings
+
+    @Test func theDraftIsKeptWhenTheSettingsOpen() async {
+        let expense = Expense.example("Checkup", dog: bella)
+        let repository = FakeExpenseRepository([expense])
+        let unsaved = FakeUnsavedExpenseRepository()
+        let viewModel = viewModel(.edit(expense.id), repository, unsaved: unsaved)
+        await viewModel.load()
+        viewModel.draft.note = "Vaccine"
+        #expect(!viewModel.isInSettings)
+
+        await viewModel.openSettings()
+
+        #expect(viewModel.isInSettings)
+        #expect(unsaved.expense?.expenseID == expense.id)
+        #expect(unsaved.expense?.note == "Vaccine")
+        // The user has not saved the expense itself.
+        #expect(repository.numberOfChanges == 0)
+        #expect(!viewModel.isSaved)
+    }
+
+    /// Otherwise everything would be lost if the user turned on the camera.
+    @Test func theSettingsDoNotOpenUntilTheDraftIsKept() async {
+        let unsaved = FakeUnsavedExpenseRepository()
+        let viewModel = viewModel(.new(dogID: bella.id), unsaved: unsaved)
+        await viewModel.load()
+        viewModel.draft.amount = "349,"
+
+        unsaved.error = .saveFailed
+        await viewModel.openSettings()
+        #expect(viewModel.message == .saveFailed)
+        #expect(!viewModel.isInSettings)
+        #expect(viewModel.draft.amount == "349,")
+
+        unsaved.error = nil
+        await viewModel.retry()
+        #expect(viewModel.isInSettings)
+        #expect(unsaved.expense?.amount == "349,")
+    }
+
+    @Test func theDraftIsNotKeptWhenTheUserIsBack() async {
+        let unsaved = FakeUnsavedExpenseRepository()
+        let viewModel = viewModel(.new(dogID: bella.id), unsaved: unsaved)
+        await viewModel.load()
+        viewModel.draft.amount = "349,"
+        await viewModel.openSettings()
+        #expect(unsaved.expense != nil)
+
+        await viewModel.returnFromSettings()
+
+        #expect(unsaved.expense == nil)
+        #expect(!viewModel.isInSettings)
+        #expect(viewModel.draft.amount == "349,")
+    }
+
+    /// The app also becomes active when it starts, and that can be before the draft is put back.
+    @Test func startingTheAppIsNotTheSameAsComingBack() async {
+        let unsaved = FakeUnsavedExpenseRepository(unsavedExpense(nil))
+        let viewModel = viewModel(.new(dogID: nil), unsaved: unsaved)
+
+        await viewModel.returnFromSettings()
+
+        #expect(unsaved.expense == unsavedExpense(nil))
+    }
+
+    // MARK: Putting back the draft
+
+    @Test func aNewExpenseIsPutBackOnce() async {
+        let unsaved = FakeUnsavedExpenseRepository(unsavedExpense(nil))
+        let first = viewModel(.new(dogID: bella.id), unsaved: unsaved)
+
+        await first.load()
+
+        #expect(first.draft.unsavedExpense(expenseID: nil) == unsavedExpense(nil))
+        #expect(first.state == .editing(dogs: [bella, sigge]))
+        #expect(unsaved.expense == nil)
+
+        let second = viewModel(.new(dogID: bella.id), unsaved: unsaved)
+        await second.load()
+        #expect(second.draft.amount.isEmpty)
+        #expect(second.draft.dogIDs == [bella.id])
+    }
+
+    @Test func aSavedExpenseIsPutBackWithTheChanges() async {
+        let expense = Expense.example("Checkup", dog: molly, sharedWith: [bella], amount: 640)
+        let repository = FakeExpenseRepository([expense])
+        let unsaved = FakeUnsavedExpenseRepository(unsavedExpense(expense.id))
+        let viewModel = viewModel(.edit(expense.id), repository, unsaved: unsaved)
+
+        await viewModel.load()
+
+        #expect(
+            viewModel.draft.unsavedExpense(expenseID: expense.id) == unsavedExpense(expense.id))
+        // Molly is archived and no longer in the draft, but the user can change their mind.
+        #expect(viewModel.state == .editing(dogs: [bella, sigge, molly]))
+        #expect(unsaved.expense == nil)
+        await viewModel.save()
+        #expect(repository.expenses.map(\.id) == [expense.id])
+        #expect(repository.expenses.first?.details.note == "Unsaved")
+    }
+
+    @Test(arguments: [(true, false), (false, true), (false, false)])
+    func aDraftIsNotPutBackInAnotherExpense(isNew: Bool, isDraftNew: Bool) async {
+        let expense = Expense.example("Checkup", dog: bella)
+        let kept = unsavedExpense(isDraftNew ? nil : UUID())
+        let unsaved = FakeUnsavedExpenseRepository(kept)
+        let viewModel = viewModel(
+            isNew ? .new(dogID: nil) : .edit(expense.id),
+            FakeExpenseRepository([expense]),
+            unsaved: unsaved
+        )
+
+        await viewModel.load()
+
+        #expect(viewModel.draft.note == (isNew ? "" : "Checkup"))
+        #expect(unsaved.expense == kept)
+    }
+
+    @Test func aDraftIsStillThereWhenItsExpenseCannotBeLoaded() async {
+        let expense = Expense.example("Checkup", dog: bella)
+        let repository = FakeExpenseRepository([expense])
+        let unsaved = FakeUnsavedExpenseRepository(unsavedExpense(expense.id))
+        let viewModel = viewModel(.edit(expense.id), repository, unsaved: unsaved)
+
+        repository.error = .loadFailed
+        await viewModel.load()
+        #expect(viewModel.state == .failed)
+        #expect(unsaved.expense != nil)
+
+        repository.error = nil
+        await viewModel.load()
+        #expect(viewModel.draft.note == "Unsaved")
+    }
+
+    /// Otherwise the form would open with an error every time the app starts.
+    @Test func aDraftIsRemovedWhenItsExpenseIsGone() async {
+        let id = UUID()
+        let unsaved = FakeUnsavedExpenseRepository(unsavedExpense(id))
+        let viewModel = viewModel(.edit(id), unsaved: unsaved)
+
+        await viewModel.load()
+
+        #expect(viewModel.state == .failed)
+        #expect(unsaved.expense == nil)
+    }
+
+    @Test func theFormCanBeUsedWhenTheDraftCannotBeRead() async {
+        let expense = Expense.example("Checkup", dog: bella)
+        let unsaved = FakeUnsavedExpenseRepository(unsavedExpense(expense.id))
+        unsaved.error = .loadFailed
+        let viewModel = viewModel(
+            .edit(expense.id), FakeExpenseRepository([expense]), unsaved: unsaved)
+
+        await viewModel.load()
+
+        #expect(viewModel.draft.note == "Checkup")
+        #expect(viewModel.canSave)
+        #expect(viewModel.message == nil)
+    }
+
+    private func unsavedExpense(_ expenseID: UUID?) -> UnsavedExpense {
+        UnsavedExpense(
+            expenseID: expenseID,
+            amount: "349,50",
+            category: .vet,
+            dogIDs: [sigge.id],
+            date: CalendarDay(year: 2026, month: 12, day: 20),
+            note: "Unsaved"
+        )
+    }
+
     // MARK: Receipts
 
     @Test func aReceiptIsCompressedAndSavedWithTheExpense() async throws {
@@ -422,14 +639,18 @@ struct ExpenseFormViewModelTests {
     private func viewModel(
         _ mode: ExpenseFormMode,
         _ repository: FakeExpenseRepository = FakeExpenseRepository(),
+        unsaved: FakeUnsavedExpenseRepository = FakeUnsavedExpenseRepository(),
         compressor: FakePhotoCompressor = FakePhotoCompressor(),
+        camera: FakeCameraPermission = FakeCameraPermission(),
         timer: FakeTimer = FakeTimer()
     ) -> ExpenseFormViewModel {
         let now = now
         return ExpenseFormViewModel(
             dogRepository: FakeDogRepository([sigge, molly, bella]),
             expenseRepository: repository,
+            unsavedExpenseRepository: unsaved,
             photoCompressor: compressor,
+            cameraPermission: camera,
             mode: mode,
             now: { now },
             wait: { try await timer.wait($0) },
