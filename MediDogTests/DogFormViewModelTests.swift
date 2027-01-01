@@ -153,6 +153,18 @@ struct DogFormViewModelTests {
 
     // MARK: Failed save
 
+    @Test func saysWhenTheStorageIsFull() async {
+        let repository = FakeDogRepository([doris])
+        let viewModel = viewModel(repository, .edit(doris.id))
+        await viewModel.load()
+
+        repository.error = .storageFull
+        await viewModel.save()
+
+        #expect(viewModel.message == .storageFull)
+        #expect(!viewModel.isSaved)
+    }
+
     @Test func aFailedSaveKeepsTheFormAndCanBeTriedAgain() async {
         let repository = FakeDogRepository([doris])
         let viewModel = viewModel(repository, .edit(doris.id))

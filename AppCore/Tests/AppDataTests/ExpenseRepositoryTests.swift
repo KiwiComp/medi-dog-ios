@@ -15,14 +15,17 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct ExpenseRepositoryTests {
     private let clock = TestClock()
+    private let database: Database
     private let dogRepository: any DogRepository
     private let repository: any ExpenseRepository
 
     init() throws {
         let clock = clock
-        let dataLayer = try TestStore.dataLayer(now: { clock.now })
-        dogRepository = dataLayer.dogRepository
-        repository = dataLayer.expenseRepository
+        database = Database(modelContainer: try TestStore.container(for: ExpenseEntity.self))
+        dogRepository = SwiftDataDogRepository(database: database, now: { clock.now })
+        // A store in memory has no volume where the free space could be checked.
+        repository = SwiftDataExpenseRepository(
+            database: database, now: { clock.now }, requireSpace: { _ in })
     }
 
     @Test func addedExpenseReachesAnActiveObservation() async throws {
@@ -261,6 +264,36 @@ struct ExpenseRepositoryTests {
 
         #expect(try await expenses() == [expense])
         #expect(try await repository.receiptPhoto(expenseID: expense.id) == Self.photo)
+    }
+
+    /// Core Data would close the app if it tried to save the photo.
+    @Test func nothingIsSavedWhenThereIsNoRoomForTheReceipt() async throws {
+        let expense = try await addExpense(
+            dogIDs: [try await addDog("Bella")], receipt: Self.photo)
+        var changed = expense.details
+        changed.note = "Changed"
+        // There is room for the photo, but not for everything that is written with it.
+        let full = SwiftDataExpenseRepository(
+            database: database,
+            now: { .distantFuture },
+            requireSpace: { byteCount in
+                if byteCount > Self.otherPhoto.count { throw CocoaError(.fileWriteOutOfSpace) }
+            }
+        )
+
+        await #expect(throws: DataError.storageFull) {
+            try await full.addExpense(changed, receipt: Self.otherPhoto)
+        }
+        await #expect(throws: DataError.storageFull) {
+            try await full.updateExpense(
+                id: expense.id, details: changed, receipt: .replace(Self.otherPhoto))
+        }
+        #expect(try await expenses() == [expense])
+        #expect(try await repository.receiptPhoto(expenseID: expense.id) == Self.photo)
+
+        // No photo is written, so the rest can still be saved.
+        try await full.updateExpense(id: expense.id, details: changed, receipt: .keep)
+        #expect(try await expenses().map(\.details) == [changed])
     }
 
     @Test func aReceiptIsDeletedWithItsExpense() async throws {

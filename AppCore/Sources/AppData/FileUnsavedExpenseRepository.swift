@@ -46,7 +46,7 @@ struct FileUnsavedExpenseRepository: UnsavedExpenseRepository {
             try data.write(to: url, options: .atomic)
         } catch {
             logger.error("The unsaved expense could not be saved: \(error)")
-            throw DataError.saveFailed
+            throw DataError(savingFailedWith: error)
         }
     }
 

@@ -113,7 +113,8 @@ struct ExpenseFormScreen: View {
             text: $draft.amount,
             placeholder: Self.format(0),
             error: draft.amountInput.isError
-                ? String(localized: "expense_form.amount.error \(Self.format(349.5))") : nil
+                ? String(localized: "expense_form.amount.error \(Self.format(349.5))") : nil,
+            filter: MoneyInput.filtered
         )
     }
 

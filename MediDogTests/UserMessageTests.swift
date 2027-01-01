@@ -12,11 +12,15 @@ import Testing
 struct UserMessageTests {
     /// A text that is missing in the String Catalog is shown as its key.
     @Test(arguments: UserMessage.allCases)
-    func hasATitleAndAText(message: UserMessage) {
-        for text in [message.title, message.text] {
+    func hasATitleATextAndAButton(message: UserMessage) {
+        for text in [message.title, message.text, message.action] {
             #expect(!text.isEmpty)
             #expect(!text.contains("common."))
         }
+    }
+
+    @Test func aPhotoThatCannotBeReadIsNotTriedAgain() {
+        #expect(UserMessage.photoUnreadable.action != UserMessage.photoNotLoaded.action)
     }
 
     @Test func onlyAFormSaysThatTheTextIsStillThere() {

@@ -38,7 +38,11 @@ public struct DataLayer: Sendable {
         }
         let database = Database(modelContainer: container)
         dogRepository = SwiftDataDogRepository(database: database, now: now)
-        expenseRepository = SwiftDataExpenseRepository(database: database, now: now)
+        expenseRepository = SwiftDataExpenseRepository(
+            database: database,
+            now: now,
+            requireSpace: { [url = configuration.url] in try StorageSpace.require($0, near: url) }
+        )
         unsavedExpenseRepository = FileUnsavedExpenseRepository(
             url: .applicationSupportDirectory.appending(path: "UnsavedExpense.json"))
         photoCompressor = ImageIOPhotoCompressor()

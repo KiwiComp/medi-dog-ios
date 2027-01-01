@@ -25,11 +25,13 @@ struct DogWeightInputTests {
         ("12,5,5", "12", "13"),
         ("tolv", nil, "0.5"),
         ("٠٫٥", nil, "1"),
+        ("12,", "11.5", "12.5"),
     ]
 
     @Test(arguments: [
         ("12,5", "12.5"), ("12.5", "12.5"), ("0,01", "0.01"), ("150", "150"), (" 8 ", "8"),
         ("24,25", "24.25"), ("١٢٫٥", "12.5"), ("۱۲٫۵", "12.5"), ("१२.५", "12.5"),
+        ("12,", "12"), ("12.", "12"),
     ])
     func readsTheDigitsAndSeparatorsOfOtherLanguages(text: String, expected: String) throws {
         let weight = try #require(Decimal(string: expected))
@@ -49,13 +51,22 @@ struct DogWeightInputTests {
 
     @Test(arguments: [
         "0", "0,0", "150,01", "151", "1000",
-        "12,5,5", "12,555", "1 200", "-5", "tolv", ",5", "5,", "١٥١", "١٢٫٥٫٥", "5²",
+        "12,5,5", "12,555", "1 200", "-5", "tolv", ",5", "١٥١", "١٢٫٥٫٥", "5²",
     ])
     func otherTextIsAnError(text: String) {
         let input = DogWeightInput(text: text)
 
         #expect(input.weight == nil)
         #expect(input.isError)
+    }
+
+    @Test(arguments: [
+        ("12a5", "125"), ("24,5 kg", "24,5"), (" 8 ", "8"), ("tolv", ""), ("12,", "12,"),
+        ("1 2,5", "12,5"),
+        ("-5", "5"), ("12,5,5", "12,5,5"), ("१२.५", "१२.५"),
+    ])
+    func removesWhatCannotBePartOfAWeight(text: String, expected: String) {
+        #expect(DogWeightInput.filtered(text) == expected)
     }
 
     @Test(arguments: steps)

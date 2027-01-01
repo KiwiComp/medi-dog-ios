@@ -15,7 +15,6 @@ struct ExpenseFormRoute: View {
     @State private var attempt = 0
     @State private var isDatePickerOpen = false
     @State private var isAskingToDelete = false
-    @State private var isLibraryOpen = false
     @State private var isReceiptOpen = false
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
@@ -59,7 +58,7 @@ struct ExpenseFormRoute: View {
             canTakePhoto: CameraView.isAvailable,
             canSave: viewModel.canSave,
             onTakePhoto: { Task { await viewModel.takePhoto() } },
-            onChoosePhoto: { isLibraryOpen = true },
+            onChoosePhoto: { viewModel.isLibraryOpen = true },
             onRemoveReceipt: { viewModel.removeReceipt() },
             onOpenReceipt: { isReceiptOpen = true },
             onSave: { Task { await viewModel.save() } },
@@ -79,7 +78,9 @@ struct ExpenseFormRoute: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await viewModel.returnFromSettings() } }
         }
-        .photoPicker(isCameraOpen: $viewModel.isCameraOpen, isLibraryOpen: $isLibraryOpen) { load in
+        .photoPicker(
+            isCameraOpen: $viewModel.isCameraOpen, isLibraryOpen: $viewModel.isLibraryOpen
+        ) { load in
             Task { await viewModel.addReceipt(load) }
         }
         .fullScreenCover(isPresented: $isReceiptOpen) {
@@ -138,7 +139,7 @@ struct ExpenseFormRoute: View {
                 style: canBeTurnedOn ? .raised : .primary
             ) {
                 viewModel.cameraProblem = nil
-                isLibraryOpen = true
+                viewModel.isLibraryOpen = true
             }
             AppButton(title: String(localized: "common.cancel"), style: .plain) {
                 viewModel.cameraProblem = nil

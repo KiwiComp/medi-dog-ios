@@ -69,6 +69,10 @@ simulator or a Mac app, and are only run here.
    Check in the output that `AppDomainTests` and `AppDataTests` ran, if they contain tests. If they did
    not, they are missing from the scheme's test action. Report that as a failure and ask the developer
    to add them in Xcode.
+
+   The scheme runs the tests in English. Then run the app's unit tests in Swedish too, where
+   `<unit-tests>` is the app's unit test target, usually `<app>Tests`:
+   `xcodebuild test-without-building -scheme <scheme> -destination '<destination>' -only-testing:<unit-tests> -testLanguage sv -testRegion SE`
 6. Only if the app supports Mac, build for Mac:
    `xcodebuild build -scheme <scheme> -destination 'platform=macOS' -quiet CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES`
 7. Run the UI tests, only when a file in the UI test target changed, or when a changed file belongs to

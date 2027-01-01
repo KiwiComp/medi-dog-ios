@@ -14,6 +14,8 @@ struct AmountField: View {
     @Binding var text: String
     let placeholder: String
     let error: String?
+    /// Removes what must not be in the text, such as letters, as soon as it is typed or pasted.
+    let filter: (String) -> String
     let decreaseLabel: String
     let increaseLabel: String
     /// `nil` when the number cannot be lower.
@@ -29,6 +31,7 @@ struct AmountField: View {
             label: label,
             text: $text,
             placeholder: placeholder,
+            filter: filter,
             message: errorVisibility.message(for: error, showsError: false),
             decrease: PairButton.Side(label: decreaseLabel, isEnabled: onDecrease != nil) {
                 onDecrease?()
@@ -57,6 +60,7 @@ private struct AmountFieldLayout: View {
     let label: String
     @Binding var text: String
     let placeholder: String
+    let filter: (String) -> String
     let message: String?
     let decrease: PairButton.Side
     let increase: PairButton.Side
@@ -70,19 +74,14 @@ private struct AmountFieldLayout: View {
                         .appFont(.caption)
                         .foregroundStyle(AppColor.textSecondary)
                         .accessibilityHidden(true)
-                    TextField(
+                    NumberTextField(
+                        label: label,
                         text: $text,
-                        prompt: Text(placeholder).foregroundStyle(AppColor.textMuted)
-                    ) {
-                        Text(label)
-                    }
+                        placeholder: placeholder,
+                        filter: filter,
+                        style: .title
+                    )
                     .focused(isFocused)
-                    .keyboardType(.decimalPad)
-                    .appFont(.title)
-                    .foregroundStyle(AppColor.text)
-                    .tint(AppColor.text)
-                    // VoiceOver does not get the label from a text field that has a prompt.
-                    .accessibilityLabel(label)
                 }
                 .contentShape(Rectangle())
                 .onTapGesture { isFocused.wrappedValue = true }
@@ -133,6 +132,7 @@ private struct AmountFieldLayout: View {
                 label: "Weight in kilograms, optional",
                 text: $text,
                 placeholder: "0.0",
+                filter: { $0 },
                 message: message,
                 decrease: PairButton.Side(label: "Decrease", isEnabled: canDecrease) {},
                 increase: PairButton.Side(label: "Increase", isEnabled: canIncrease) {},

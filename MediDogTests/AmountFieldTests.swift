@@ -51,6 +51,7 @@ struct AmountFieldTests {
             text: .constant(text),
             placeholder: "0.0",
             error: error,
+            filter: { $0 },
             decreaseLabel: "Decrease",
             increaseLabel: "Increase",
             onDecrease: canDecrease ? {} : nil,

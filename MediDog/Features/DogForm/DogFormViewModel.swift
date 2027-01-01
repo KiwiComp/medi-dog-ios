@@ -80,7 +80,7 @@ final class DogFormViewModel {
             }
             isSaved = true
         } catch {
-            message = .saveFailed
+            message = error.isStorageFull ? .storageFull : .saveFailed
         }
     }
 

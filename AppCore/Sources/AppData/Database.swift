@@ -36,7 +36,7 @@ actor Database {
         } catch {
             modelContext.rollback()
             logger.error("Write failed: \(error)")
-            throw DataError.saveFailed
+            throw DataError(savingFailedWith: error)
         }
         for notify in observers.values {
             notify(modelContext)

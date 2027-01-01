@@ -25,7 +25,7 @@ final class FakePhotoCompressor: PhotoCompressor {
 /// A photo that the user has chosen. It can fail, as when it cannot be downloaded from iCloud.
 @MainActor
 final class PhotoLoader {
-    var error: DataError?
+    var error: (any Error)?
     private let photo: Data
 
     init(_ photo: Data) {

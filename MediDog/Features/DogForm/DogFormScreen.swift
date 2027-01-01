@@ -117,6 +117,7 @@ struct DogFormScreen: View {
             placeholder: 0.formatted(.number.precision(.fractionLength(1))),
             error: input.isError
                 ? String(localized: "dog_form.weight.error \(12.5.formatted())") : nil,
+            filter: DogWeightInput.filtered,
             decreaseLabel: String(localized: "dog_form.weight.decrease"),
             increaseLabel: String(localized: "dog_form.weight.increase"),
             onDecrease: input.decreased == nil ? nil : onDecreaseWeight,

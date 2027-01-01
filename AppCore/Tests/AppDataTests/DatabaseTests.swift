@@ -6,6 +6,7 @@
 //
 
 import AppDomain
+import CoreData
 import Foundation
 import SwiftData
 import Testing
@@ -55,6 +56,36 @@ struct DatabaseTests {
         }
 
         #expect(try await database.read(Self.fetchNames) == ["Original"])
+    }
+
+    /// The error from SwiftData, and the one from the file system.
+    @Test(arguments: [
+        NSError(domain: NSSQLiteErrorDomain, code: 13),
+        NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError),
+    ])
+    func aFullStorageHasItsOwnErrorAndChangesNothing(error: NSError) async throws {
+        try await database.write { $0.insert(TestItem(name: "Original")) }
+
+        await #expect(throws: DataError.storageFull) {
+            try await database.write { context in
+                context.insert(TestItem(name: "Added"))
+                throw error
+            }
+        }
+
+        #expect(try await database.read(Self.fetchNames) == ["Original"])
+    }
+
+    /// The same codes mean something else in another domain.
+    @Test(arguments: [
+        NSError(domain: NSSQLiteErrorDomain, code: 10),
+        NSError(domain: NSCocoaErrorDomain, code: 13),
+        NSError(domain: NSPOSIXErrorDomain, code: 13),
+    ])
+    func otherErrorsAreNotAFullStorage(error: NSError) async throws {
+        await #expect(throws: DataError.saveFailed) {
+            try await database.write { _ in throw error }
+        }
     }
 
     @Test

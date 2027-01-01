@@ -13,6 +13,10 @@ enum UserMessage: Equatable, CaseIterable {
     case changeFailed
     /// An expense could not be deleted.
     case deleteFailed
-    /// A photo could not be opened, or could not be downloaded from iCloud.
-    case photoFailed
+    /// Nothing can be saved until the user has freed up space on the phone.
+    case storageFull
+    /// A photo could not be downloaded, for example from iCloud without a network.
+    case photoNotLoaded
+    /// A photo is damaged or of an unknown kind, so the user has to choose another one.
+    case photoUnreadable
 }
