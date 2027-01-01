@@ -23,6 +23,12 @@ public struct MoneyInput: Equatable, Sendable {
         isError = !text.isEmpty && amount == nil
     }
 
+    /// The text without what can never be part of an amount, such as letters and spaces. Use it when
+    /// the text changes.
+    public static func filtered(_ text: String) -> String {
+        DecimalText.filtered(text)
+    }
+
     /// An amount the way the user would type it, without a currency.
     public static func text(for amount: Decimal, locale: Locale) -> String {
         amount.formatted(.number.grouping(.never).precision(.fractionLength(2)).locale(locale))

@@ -175,6 +175,18 @@ struct DogsViewModelTests {
         #expect(repository.dogs[0].isArchived)
     }
 
+    @Test func saysWhenTheStorageIsFull() async {
+        let repository = FakeDogRepository([bella])
+        let viewModel = viewModel(repository)
+        await viewModel.observe()
+
+        repository.error = .storageFull
+        await viewModel.archive(id: bella.id)
+
+        #expect(viewModel.message == .storageFull)
+        #expect(viewModel.selected?.isArchived == false)
+    }
+
     @Test func aFailedRestoreCanBeTriedAgain() async {
         let repository = FakeDogRepository([molly])
         let viewModel = viewModel(repository)

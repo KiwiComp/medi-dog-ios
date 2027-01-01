@@ -32,6 +32,7 @@ final class ExpenseFormViewModel {
         case openSettings
         /// Has the function that loads the photo.
         case addReceipt(@Sendable () async throws -> Data)
+        case choosePhoto
     }
 
     /// iOS can try for several minutes without a network.
@@ -45,6 +46,7 @@ final class ExpenseFormViewModel {
     private(set) var isDeleted = false
     var message: UserMessage?
     var isCameraOpen = false
+    var isLibraryOpen = false
     /// Has a value while the user is told about it.
     var cameraProblem: CameraProblem?
     /// The draft is kept, and the user is in the phone's settings or on the way there.
@@ -201,7 +203,8 @@ final class ExpenseFormViewModel {
         let timer = Task {
             try await wait(Self.longestDownload)
             try Task.checkCancellation()
-            failToAdd(load, from: download)
+            // The network is slow or missing.
+            failToAdd(from: download, message: .photoNotLoaded, action: .addReceipt(load))
         }
         do {
             let photo = try await download.value
@@ -212,7 +215,12 @@ final class ExpenseFormViewModel {
             self.download = nil
         } catch {
             timer.cancel()
-            failToAdd(load, from: download)
+            // A photo that cannot be read gives a `DataError`, and trying again would not help.
+            if error is DataError {
+                failToAdd(from: download, message: .photoUnreadable, action: .choosePhoto)
+            } else {
+                failToAdd(from: download, message: .photoNotLoaded, action: .addReceipt(load))
+            }
         }
     }
 
@@ -222,25 +230,25 @@ final class ExpenseFormViewModel {
         draft.receipt = nil
     }
 
-    /// Repeats what the message is about.
+    /// Repeats what the message is about, or lets the user choose another photo.
     func retry() async {
         switch failedAction {
         case .save: await save()
         case .delete: await delete()
         case .openSettings: await openSettings()
         case .addReceipt(let load): await addReceipt(load)
+        case .choosePhoto: isLibraryOpen = true
         case nil: break
         }
     }
 
     private func failToAdd(
-        _ load: @escaping @Sendable () async throws -> Data,
-        from download: Task<Data, any Error>
+        from download: Task<Data, any Error>, message: UserMessage, action: Action
     ) {
         guard self.download == download else { return }
         stopDownload()
-        failedAction = .addReceipt(load)
-        message = .photoFailed
+        failedAction = action
+        self.message = message
     }
 
     private func stopDownload() {
@@ -279,7 +287,7 @@ final class ExpenseFormViewModel {
             try await body()
         } catch {
             failedAction = action
-            message = failure
+            message = error.isStorageFull ? .storageFull : failure
         }
     }
 }

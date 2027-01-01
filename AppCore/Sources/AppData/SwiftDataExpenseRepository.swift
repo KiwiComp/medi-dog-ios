@@ -12,6 +12,8 @@ import SwiftData
 struct SwiftDataExpenseRepository: ExpenseRepository {
     let database: Database
     let now: @Sendable () -> Date
+    /// Throws when there is no room for this many bytes.
+    let requireSpace: @Sendable (Int) throws -> Void
 
     func observeExpenses() async -> AsyncThrowingStream<[Expense], any Error> {
         await database.observe { context in
@@ -46,6 +48,7 @@ struct SwiftDataExpenseRepository: ExpenseRepository {
         let now = now()
         try await database.write { context in
             let dogs = try Self.dogs(ids: details.dogIDs, in: context)
+            if let receipt { try requireSpace(for: receipt) }
             let entity = ExpenseEntity(id: UUID(), createdAt: now)
             context.insert(entity)
             entity.update(with: details, dogs: dogs)
@@ -60,7 +63,9 @@ struct SwiftDataExpenseRepository: ExpenseRepository {
             guard let entity = try context.fetch(Self.descriptor(id: id)).first else {
                 throw DataError.saveFailed
             }
-            entity.update(with: details, dogs: try Self.dogs(ids: details.dogIDs, in: context))
+            let dogs = try Self.dogs(ids: details.dogIDs, in: context)
+            if case .replace(let photo) = receipt { try requireSpace(for: photo) }
+            entity.update(with: details, dogs: dogs)
             switch receipt {
             case .keep: break
             case .remove: entity.receiptPhoto = nil
@@ -76,6 +81,13 @@ struct SwiftDataExpenseRepository: ExpenseRepository {
                 context.delete(entity)
             }
         }
+    }
+
+    /// Call it before a photo is saved. Core Data writes the photo to a file, and when there is no
+    /// room for it, it closes the app instead of throwing an error.
+    private func requireSpace(for photo: Data) throws {
+        // Core Data can need two copies of the photo for a while, and the database grows too.
+        try requireSpace(2 * photo.count + 1_000_000)
     }
 
     private static func descriptor(id: UUID) -> FetchDescriptor<ExpenseEntity> {

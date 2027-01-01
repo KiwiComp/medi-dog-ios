@@ -21,7 +21,7 @@ public struct DogWeightInput: Equatable, Sendable {
     private static let step: Decimal = 0.5
 
     /// - Parameter text: Can have the digits of any language, and a comma, a period or an Arabic
-    ///   decimal separator before the decimals.
+    ///   decimal separator before the decimals. The decimals can be missing, as in "12,".
     public init(text: String) {
         let text = DecimalText(text)
         number = text.number
@@ -39,6 +39,12 @@ public struct DogWeightInput: Equatable, Sendable {
     public var increased: Decimal? {
         let number = number ?? 0
         return number < Self.maximum ? min(number + Self.step, Self.maximum) : nil
+    }
+
+    /// The text without what can never be part of a weight, such as letters and spaces. Use it when
+    /// the text changes.
+    public static func filtered(_ text: String) -> String {
+        DecimalText.filtered(text)
     }
 
     /// A weight the way the user would type it, without a unit.

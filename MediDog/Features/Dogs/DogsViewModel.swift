@@ -105,7 +105,7 @@ final class DogsViewModel {
             }
         } catch {
             failedChange = change
-            message = .changeFailed
+            message = error.isStorageFull ? .storageFull : .changeFailed
         }
     }
 

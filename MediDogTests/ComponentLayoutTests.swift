@@ -190,7 +190,8 @@ struct ComponentLayoutTests {
     @Test func nothingMovesBelowAMoneyField() {
         func field(_ text: String, error: String? = nil) -> MoneyField {
             MoneyField(
-                label: "Amount", text: .constant(text), placeholder: "0.00", error: error)
+                label: "Amount", text: .constant(text), placeholder: "0.00", error: error,
+                filter: { $0 })
         }
 
         #expect(height(of: field("")) == height(of: field("349.50")))

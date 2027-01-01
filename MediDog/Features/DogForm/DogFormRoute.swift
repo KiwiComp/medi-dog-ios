@@ -41,7 +41,7 @@ struct DogFormRoute: View {
         .onChange(of: viewModel.isSaved) { _, isSaved in
             if isSaved { onSaved() }
         }
-        .userMessageAlert($viewModel.message, onRetry: save)
+        .userMessageAlert($viewModel.message, onAction: save)
     }
 
     private func save() {

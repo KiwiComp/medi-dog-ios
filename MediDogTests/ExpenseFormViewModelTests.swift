@@ -175,6 +175,27 @@ struct ExpenseFormViewModelTests {
         #expect(repository.expenses.count == 1)
     }
 
+    @Test func saysWhenTheStorageIsFull() async {
+        let expense = Expense.example("Checkup", dog: bella)
+        let repository = FakeExpenseRepository([expense])
+        let unsaved = FakeUnsavedExpenseRepository()
+        let viewModel = viewModel(.edit(expense.id), repository, unsaved: unsaved)
+        await viewModel.load()
+        repository.error = .storageFull
+        unsaved.error = .storageFull
+
+        for action in [viewModel.save, viewModel.delete, viewModel.openSettings] {
+            viewModel.message = nil
+            await action()
+            #expect(viewModel.message == .storageFull)
+        }
+        #expect(!viewModel.isInSettings)
+
+        unsaved.error = nil
+        await viewModel.retry()
+        #expect(viewModel.isInSettings)
+    }
+
     @Test func aDoubleTapSavesOnce() async {
         let repository = FakeExpenseRepository()
         let viewModel = viewModel(.new(dogID: bella.id), repository)
@@ -488,26 +509,44 @@ struct ExpenseFormViewModelTests {
         #expect(viewModel.canSave)
     }
 
-    @Test(arguments: [true, false])
-    func aPhotoThatCannotBeOpenedCanBeTriedAgain(isLoading: Bool) async {
-        let compressor = FakePhotoCompressor()
+    @Test func aPhotoThatCannotBeDownloadedCanBeTriedAgain() async {
         let loader = PhotoLoader(photo)
-        let viewModel = viewModel(.new(dogID: bella.id), compressor: compressor)
+        let viewModel = viewModel(.new(dogID: bella.id))
         await viewModel.load()
         viewModel.draft.note = "Food"
-        loader.error = isLoading ? .loadFailed : nil
-        compressor.error = isLoading ? nil : .loadFailed
 
+        loader.error = URLError(.notConnectedToInternet)
         await viewModel.addReceipt { try await loader.load() }
-        #expect(viewModel.message == .photoFailed)
+        #expect(viewModel.message == .photoNotLoaded)
         #expect(viewModel.draft.receipt == nil)
         #expect(viewModel.draft.note == "Food")
         #expect(!viewModel.isAddingReceipt)
 
         loader.error = nil
-        compressor.error = nil
         await viewModel.retry()
         #expect(viewModel.draft.receipt == FakePhotoCompressor.compressed(photo))
+        #expect(!viewModel.isLibraryOpen)
+    }
+
+    /// The same photo would fail again, both when it is loaded and when it is compressed.
+    @Test(arguments: [true, false])
+    func anotherPhotoIsChosenWhenOneCannotBeRead(isLoading: Bool) async {
+        let compressor = FakePhotoCompressor()
+        let loader = PhotoLoader(photo)
+        let viewModel = viewModel(.new(dogID: bella.id), compressor: compressor)
+        await viewModel.load()
+        loader.error = isLoading ? DataError.loadFailed : nil
+        compressor.error = isLoading ? nil : .loadFailed
+
+        await viewModel.addReceipt { try await loader.load() }
+        #expect(viewModel.message == .photoUnreadable)
+        #expect(viewModel.draft.receipt == nil)
+        #expect(!viewModel.isAddingReceipt)
+        #expect(!viewModel.isLibraryOpen)
+
+        await viewModel.retry()
+        #expect(viewModel.isLibraryOpen)
+        #expect(viewModel.draft.receipt == nil)
     }
 
     /// The user does not have to wait for a slow download.
@@ -563,7 +602,7 @@ struct ExpenseFormViewModelTests {
             return photo
         }
         #expect(timer.limits == [.seconds(30)])
-        #expect(viewModel.message == .photoFailed)
+        #expect(viewModel.message == .photoNotLoaded)
         #expect(viewModel.draft.receipt == nil)
         #expect(!viewModel.isAddingReceipt)
         #expect(viewModel.canSave)

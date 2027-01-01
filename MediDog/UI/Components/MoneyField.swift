@@ -14,6 +14,8 @@ struct MoneyField: View {
     @Binding var text: String
     let placeholder: String
     let error: String?
+    /// Removes what must not be in the text, such as letters, as soon as it is typed or pasted.
+    let filter: (String) -> String
 
     @FocusState private var isFocused: Bool
     @State private var errorVisibility = ErrorVisibility()
@@ -26,6 +28,12 @@ struct MoneyField: View {
             message: errorVisibility.message(for: error, showsError: false),
             isFocused: $isFocused
         )
+        // After the change and not in the binding, since the text field would otherwise still show a
+        // letter that is removed.
+        .onChange(of: text) { _, newText in
+            let filtered = filter(newText)
+            if filtered != newText { text = filtered }
+        }
         .onChange(of: isFocused) { _, isFocused in
             if !isFocused { errorVisibility.leaveField(hasError: error != nil) }
         }

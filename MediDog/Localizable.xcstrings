@@ -515,24 +515,75 @@
         }
       }
     },
-    "common.photo_failed.text" : {
+    "common.photo_not_loaded.text" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Try again, or choose another photo."
+            "value" : "Check your internet connection and try again."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Försök igen eller välj en annan bild."
+            "value" : "Kontrollera att du har internet och försök igen."
           }
         }
       }
     },
-    "common.photo_failed.title" : {
+    "common.photo_not_loaded.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t download the photo"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilden kunde inte hämtas"
+          }
+        }
+      }
+    },
+    "common.photo_unreadable.choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another photo"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj en annan bild"
+          }
+        }
+      }
+    },
+    "common.photo_unreadable.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file can’t be read. Choose another photo."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det går inte att läsa filen. Välj en annan bild."
+          }
+        }
+      }
+    },
+    "common.photo_unreadable.title" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -596,6 +647,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Det gick inte att spara"
+          }
+        }
+      }
+    },
+    "common.storage_full.text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free up space on your iPhone and try again."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frigör utrymme på telefonen och försök igen."
+          }
+        }
+      }
+    },
+    "common.storage_full.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your iPhone’s storage is full"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefonens lagring är full"
           }
         }
       }

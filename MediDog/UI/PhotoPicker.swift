@@ -5,6 +5,7 @@
 //  Created by KiwiComp on 2026-12-25.
 //
 
+import AppDomain
 import PhotosUI
 import SwiftUI
 
@@ -12,7 +13,9 @@ extension View {
     /// Opens the camera or the user's photos. Open only one of them at a time.
     ///
     /// - Parameter onPick: Gets a function that loads the photo. It can take a while, since the photo
-    ///   may have to be downloaded from iCloud, and it can be called again if it fails.
+    ///   may have to be downloaded from iCloud, and it can be called again if it fails. It throws
+    ///   `DataError.loadFailed` when the photo cannot be read, and other errors when it does not
+    ///   arrive.
     func photoPicker(
         isCameraOpen: Binding<Bool>,
         isLibraryOpen: Binding<Bool>,
@@ -24,8 +27,6 @@ extension View {
 }
 
 private struct PhotoPicker: ViewModifier {
-    private struct UnreadablePhoto: Error {}
-
     @Binding var isCameraOpen: Bool
     @Binding var isLibraryOpen: Bool
     let onPick: (@escaping @Sendable () async throws -> Data) -> Void
@@ -47,7 +48,7 @@ private struct PhotoPicker: ViewModifier {
                 self.item = nil
                 onPick {
                     guard let photo = try await item.loadTransferable(type: Data.self) else {
-                        throw UnreadablePhoto()
+                        throw DataError.loadFailed
                     }
                     return photo
                 }
@@ -58,7 +59,7 @@ private struct PhotoPicker: ViewModifier {
                     onPick {
                         // Only the first step. The compressor decides the size and the quality.
                         guard let photo = photo.jpegData(compressionQuality: 1) else {
-                            throw UnreadablePhoto()
+                            throw DataError.loadFailed
                         }
                         return photo
                     }
