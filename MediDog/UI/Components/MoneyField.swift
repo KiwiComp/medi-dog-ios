@@ -25,15 +25,10 @@ struct MoneyField: View {
             label: label,
             text: $text,
             placeholder: placeholder,
+            filter: filter,
             message: errorVisibility.message(for: error, showsError: false),
             isFocused: $isFocused
         )
-        // After the change and not in the binding, since the text field would otherwise still show a
-        // letter that is removed.
-        .onChange(of: text) { _, newText in
-            let filtered = filter(newText)
-            if filtered != newText { text = filtered }
-        }
         .onChange(of: isFocused) { _, isFocused in
             if !isFocused { errorVisibility.leaveField(hasError: error != nil) }
         }
@@ -53,6 +48,7 @@ private struct MoneyFieldLayout: View {
     let label: String
     @Binding var text: String
     let placeholder: String
+    let filter: (String) -> String
     let message: String?
     let isFocused: FocusState<Bool>.Binding
 
@@ -85,18 +81,14 @@ private struct MoneyFieldLayout: View {
     }
 
     private var field: some View {
-        TextField(
+        NumberTextField(
+            label: label,
             text: $text,
-            prompt: Text(placeholder).foregroundStyle(AppColor.textMuted)
-        ) {
-            Text(label)
-        }
+            placeholder: placeholder,
+            filter: filter,
+            style: .display
+        )
         .focused(isFocused)
-        .keyboardType(.decimalPad)
-        .foregroundStyle(AppColor.text)
-        .tint(AppColor.text)
-        // VoiceOver does not get the label from a text field that has a prompt.
-        .accessibilityLabel(label)
     }
 }
 
@@ -126,6 +118,7 @@ private struct MoneyFieldLayout: View {
                 label: "Amount in kronor",
                 text: $text,
                 placeholder: "0.00",
+                filter: { $0 },
                 message: message,
                 isFocused: $isFocused
             )
